@@ -1,7 +1,17 @@
 export default function createPlugin(host) {
   const url = 'https://www.huya.com/10188';
   const item = {id:'10188', title:'DANK1NG · 虎牙直播', url};
-  const headers = {Referer:url, Origin:'https://www.huya.com'};
+  const agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const headers = {Referer:url, Origin:'https://www.huya.com','User-Agent':agent};
+  const flag=x=>!!x&&!/^(0|false|no)$/i.test(String(x).trim());
+  async function checkPlaylist(b){
+    try{
+      const res=await host.request({method:'GET',url:b.url,headers,maxBytes:262144});
+      if(res.status===401||res.status===403)return 'denied';
+      if(res.status===200||res.status===206)return /^\s*#EXTM3U\b/.test(res.body||'')?'ok':'invalid';
+      return 'http'+res.status;
+    }catch(e){return 'unknown';}
+  }
   // Anonymous subscription to live:333393123 and chat:333393123.
   const chat = {
     mode:'websocket',url:'wss://cdnws.api.huya.com/',usePluginParser:true,
@@ -92,7 +102,7 @@ export default function createPlugin(host) {
   async function room() {
     // The TT_ROOM_DATA and TT_PROFILE_INFO fields are part of the desktop page.
     const options={method:'GET',headers:{
-      'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'User-Agent':agent,
       Accept:'text/html,application/xhtml+xml'
     }};
     let r=await host.request({...options,url});
@@ -104,8 +114,8 @@ export default function createPlugin(host) {
     const profile = parse(r.body,/TT_PROFILE_INFO\s*=\s*(\{[^\n]*?\})\s*;/);
     if (String(profile.lp)!=='333393123' || String(profile.profileRoom)!=='10188')
       throw host.error('NOT_FOUND','房间已跳转，无法确认是 DANK1NG 本人');
-    const live = info.isOn && !info.isReplay;
-    const status = live ? '直播中' : info.isReplay ? '重播中，主播未开播' : '未开播';
+    const live = flag(info.isOn) && !flag(info.isReplay);
+    const status = live ? '直播中' : flag(info.isReplay) ? '重播中，主播未开播' : '未开播';
     return {html:r.body,info,profile,live,status};
   }
   function list({query='',page=1}) {
@@ -114,6 +124,10 @@ export default function createPlugin(host) {
   }
   return {
     parseLiveDanmaku,
+    async settings(){
+      return {items:[{key:'protocol',title:'直播线路',type:'radio',role:'line',defaultValue:'auto',
+        options:{auto:'自动（优先检测 HLS）',hls:'仅 HLS',flv:'仅 FLV（需播放器支持）'}}]};
+    },
     async latest(input){ return list(input); },
     async search(input){ return list(input); },
     async detail(){
@@ -127,10 +141,10 @@ export default function createPlugin(host) {
       const {status}=await room();
       return {items:[{id:'live',title:'DANK1NG · 弹幕版 · '+status,live:true,playable:true},{id:'plain',title:'仅看直播 · 不连接弹幕',live:true,playable:true}],nextPage:null};
     },
-    async resolve({chapterId}){
+    async resolve({chapterId,settings}){
       const {html,live,status,info}=await room();
       if (!live) throw host.error('NOT_FOUND',status+'，请开播后再试');
-      if (Number(info.isPayRoom)||Number(info.isSecret)) throw host.error('ACCESS_DENIED','请在虎牙官方客户端观看');
+      if (flag(info.isPayRoom)||flag(info.isSecret)) throw host.error('ACCESS_DENIED','请在虎牙官方客户端观看');
       const stream=parse(html,/\bstream\s*:\s*(\{"data"[^\n]*\})\s*[,;]?\s*(?:\n|$)/);
       const group=stream.data.find(g=>String(g.gameLiveInfo.uid)==='333393123');
       const bases=[];
@@ -139,7 +153,7 @@ export default function createPlugin(host) {
         for (const row of (group && group.gameStreamInfoList)||[]) {
           const base=String(row['s'+kind+'Url']).replace(/^http:/,'https:');
           const name=row.sStreamName;
-          const query=row['s'+kind+'AntiCode']||'';
+          const query=String(row['s'+kind+'AntiCode']||'').replace(/^\?/,'').replace(/&amp;/gi,'&');
           if (!/^https:\/\/[a-z0-9-]+\.(hls|flv)\.huya\.com\/[a-z0-9_/-]+$/i.test(base) ||
             !/^[a-z0-9_.-]+$/i.test(name||'') || /[\s#]/.test(query)) continue;
           const media=base.replace(/\/$/,'')+'/'+name+(hls?'.m3u8':'.flv')+(query?'?'+query:'');
@@ -154,19 +168,31 @@ export default function createPlugin(host) {
         rates.push({rate,quality});
       }
       if(!rates.some(q=>q.rate===0))rates.push({rate:0,quality:'默认'});
-      // Huya lists qualities in preference order. Keep the original stream as a fallback.
-      const normal=rates.find(q=>q.rate===0);
-      const maxLines=Math.min(4,Math.max(1,Math.floor(30/rates.length)));
+      const protocol=settings?.protocol||'auto';
+      const hs=bases.filter(b=>b.hls).slice(0,3);
+      const fs=bases.filter(b=>!b.hls).slice(0,2);
+      const results=protocol==='flv'?[]:await Promise.all(hs.map(checkPlaylist));
+      const checked=hs.filter((b,i)=>results[i]==='ok');
+      const unknown=hs.filter((b,i)=>results[i]==='unknown');
+      const lines=protocol==='flv'?fs:protocol==='hls'?[...checked,...unknown]:
+        [...checked,...fs,...unknown];
+      if(!lines.length&&results.includes('denied'))
+        throw host.error('ACCESS_DENIED','虎牙拒绝了直播清单请求，请在官方直播间观看');
+      if(!lines.length&&results.length)
+        throw host.error('HTTP_ERROR','未获取到有效的 HLS 直播清单，请稍后重试');
       const sources=[];
-      const hs=bases.filter(b=>b.hls),fs=bases.filter(b=>!b.hls);
-      const lines=[hs[0],fs[0],hs[1],fs[1]].filter(Boolean).slice(0,maxLines);
-      const choices=rates.slice(0,30);
-      if(!choices.includes(normal))choices[29]=normal;
-      for(const b of lines){
-        for(const q of choices){
-          const media=b.url.replace(/([?&])ratio=\d+(&|$)/,'$1').replace(/[?&]$/,'');
-          const link=q.rate===0?media:media+(media.includes('?')?'&':'?')+'ratio='+q.rate;
-          sources.push({id:'l'+lines.indexOf(b)+'r'+q.rate,line:b.line,quality:q.quality,
+      // Preserve the complete upstream URL first, including any existing ratio.
+      const limit=Math.floor(30/Math.max(1,lines.length));
+      for(const [i,b] of lines.entries()){
+        const existing=b.url.match(/[?&]ratio=(\d+)(?:&|$)/);
+        const rate=existing?Number(existing[1]):0;
+        const defaults=rates.find(q=>q.rate===rate);
+        const choices=[{rate,quality:defaults?.quality||'默认'},...rates.filter(q=>q.rate!==rate)].slice(0,limit);
+        for(const [j,q] of choices.entries()){
+          const link=j===0?b.url:existing?
+            b.url.replace(/([?&]ratio=)\d+(?=&|$)/,(_,prefix)=>prefix+q.rate):
+            b.url+(b.url.includes('?')?'&':'?')+'ratio='+q.rate;
+          sources.push({id:'l'+i+'r'+q.rate,line:b.line,quality:q.quality,
             label:q.quality+' · '+b.line,url:link,headers,expiresAt:Date.now()+60000,live:true,
             mimeType:b.hls?'application/vnd.apple.mpegurl':'video/x-flv'});
         }

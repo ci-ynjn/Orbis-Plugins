@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import create from '../plugins/Danking/index.js';
 import {buildPackage,inspectPackage} from '../market/package.mjs';
-import {validateMethods,validateResult} from '../sdk/validate.mjs';
+import {originMatches,validateMethods,validateResult} from '../sdk/validate.mjs';
 const {manifest:m,zip}=await buildPackage('plugins/Danking');
 inspectPackage(zip);
+const allowed=m.permissions.network.origins;
+assert.ok(originMatches(allowed,'https://node123.mobgslb.tbcache.com/live/demo.m3u8'));
+assert.ok(!originMatches(allowed,'https://other.tbcache.com/live/demo.m3u8'));
+assert.ok(!originMatches(allowed,'https://node123.mobgslb.tbcache.com.invalid/live/demo.m3u8'));
+assert.ok(!originMatches(allowed,'http://node123.mobgslb.tbcache.com/live/demo.m3u8'));
 let info={isOn:'1',isReplay:'0',isPayRoom:'0',isSecret:0}, denied=false, probes=0;
 const rows=['a','b','c'].map(x=>({sCdnType:x,sHlsUrl:'http://'+x+'.hls.huya.com/live',sFlvUrl:'https://'+x+'.flv.huya.com/live',sHlsAntiCode:'?fixture=ok&amp;ratio=2000&amp;a=3',sStreamName:'demo'}));
 const stream={data:[{gameLiveInfo:{uid:333393123},gameStreamInfoList:rows}],vMultiStreamInfo:[{iBitRate:4000,sDisplayName:'HD'},{iBitRate:2000,sDisplayName:'SD'}]};

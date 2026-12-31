@@ -1,6 +1,6 @@
 {
-  "id":"local.orbis.video.huya10188","name":"虎牙 · DANK1NG 直播","version":"0.2.2",
+  "id":"local.orbis.video.huya10188","name":"虎牙 · DANK1NG 直播","version":"0.2.3",
   "features":["browse"],"apiVersion":"0.1","mediaType":"video","entry":"index.js",
   "languages":["zh-CN"],"author":"Independent connector","license":"MIT",
-  "permissions":{"network":{"origins":["https://www.huya.com","https://m.huya.com","https://cdnws.api.huya.com","https://*.hls.huya.com","https://*.flv.huya.com","https://huyaimg.msstatic.com"]}}
+  "permissions":{"network":{"origins":["https://www.huya.com","https://m.huya.com","https://cdnws.api.huya.com","https://*.hls.huya.com","https://*.flv.huya.com","https://huyaimg.msstatic.com","https://*.mobgslb.tbcache.com"]}}
 }

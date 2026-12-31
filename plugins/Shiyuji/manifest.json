@@ -1,6 +1,0 @@
-{
- "id":"local.orbis.podcast.shiyuji","name":"时雨集 · 稻边","version":"0.1.0","apiVersion":"0.1",
- "entry":"index.js","mediaType":"audio","features":["browse"],"languages":["zh-CN"],
- "author":"Independent connector","license":"MIT","description":"稻边的单人播客。公开单集按发布时间倒序排列。",
- "permissions":{"network":{"origins":["https://itunes.apple.com","https://is1-ssl.mzstatic.com","https://www.xiaoyuzhoufm.com","https://dts-api.xiaoyuzhoufm.com","https://media.xyzcdn.net"]}}
-}

@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "name": "Orbis Plugins · 动漫、轻小说与播客",
+  "description": "个人维护的非官方插件合集。登录仅在对应网站完成。",
+  "plugins": [
+    {
+      "id": "org.example.orbis.gcores-podcast",
+      "name": "机核游戏频道（公开播客）",
+      "mediaType": "audio",
+      "version": "0.1.0",
+      "apiVersion": "0.1",
+      "author": "Independent connector",
+      "description": "非官方连接器，仅读取机核发布的公开播客 RSS 元数据，不包含音频，不需要账号。",
+      "license": "MIT",
+      "languages": [
+        "zh-CN"
+      ],
+      "permissions": {
+        "network": {
+          "origins": [
+            "https://alioss.gcores.com"
+          ]
+        }
+      },
+      "download": {
+        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/org.example.orbis.gcores-podcast.zip",
+        "sha256": "b188db2496ed96bdaa51bc2b0e4269ce8e864d78e28fa5ec265eb61f59507649",
+        "size": 7481
+      },
+      "updatedAt": "2026-12-30T16:23:55.549Z"
+    },
+    {
+      "id": "org.community.girigirilove.video",
+      "name": "GiriGiriLove（仅简体）",
+      "mediaType": "video",
+      "version": "0.1.3",
+      "apiVersion": "0.1",
+      "author": "Local",
+      "license": "UNLICENSED",
+      "languages": [
+        "zh-CN"
+      ],
+      "permissions": {
+        "network": {
+          "origins": [
+            "https://*.girigirilove.com"
+          ]
+        }
+      },
+      "download": {
+        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/org.community.girigirilove.video.zip",
+        "sha256": "99734fec801f65beacf991386408aac25e4790325e124ec8c7b2dd392ff6f68a",
+        "size": 4388
+      },
+      "updatedAt": "2026-12-30T16:23:55.549Z"
+    },
+    {
+      "id": "local.orbis.novel.lightnovel",
+      "name": "轻之国度",
+      "mediaType": "novel",
+      "version": "0.1.1",
+      "apiVersion": "0.1",
+      "author": "Personal",
+      "description": "新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
+      "license": "MIT",
+      "languages": [
+        "zh-CN"
+      ],
+      "permissions": {
+        "network": {
+          "origins": [
+            "https://www.lightnovel.fun",
+            "https://api.lightnovel.fun",
+            "https://res.lightnovel.fun"
+          ]
+        }
+      },
+      "download": {
+        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/local.orbis.novel.lightnovel.zip",
+        "sha256": "b06a1ceb45eb9aadab8476a970d26de5685c489bfa1812519ad543e4536acaf4",
+        "size": 8002
+      },
+      "updatedAt": "2026-12-30T16:23:55.549Z"
+    },
+    {
+      "id": "local.orbis.novel.linovelib",
+      "name": "哔哩轻小说 · 书目与试读",
+      "mediaType": "novel",
+      "version": "0.1.0",
+      "apiVersion": "0.1",
+      "author": "Personal",
+      "description": "最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+      "license": "MIT",
+      "languages": [
+        "zh-CN"
+      ],
+      "permissions": {
+        "network": {
+          "origins": [
+            "https://www.linovelib.com",
+            "https://img3.readpai.com"
+          ]
+        }
+      },
+      "download": {
+        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/local.orbis.novel.linovelib.zip",
+        "sha256": "929013290acc0e547b4bafb81844cec41eb9153056181162804bbd8fc2a7000b",
+        "size": 7350
+      },
+      "updatedAt": "2026-12-30T16:23:55.549Z"
+    },
+    {
+      "id": "local.orbis.novel.wenku8",
+      "name": "文库8 · 轻小说",
+      "mediaType": "novel",
+      "version": "0.1.1",
+      "apiVersion": "0.1",
+      "author": "Personal",
+      "description": "搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+      "license": "MIT",
+      "languages": [
+        "zh-CN"
+      ],
+      "permissions": {
+        "network": {
+          "origins": [
+            "https://www.wenku8.net",
+            "https://pic.wenku8.net",
+            "https://pic.wenku8.com",
+            "https://img.wenku8.com",
+            "https://img.wenku8.net",
+            "https://dl.wenku8.com"
+          ]
+        }
+      },
+      "download": {
+        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/local.orbis.novel.wenku8.zip",
+        "sha256": "caba48a90ecf5fb7500c56ae4737e4a0f458aebc1b8d8ed6470fd6a6e78d62ea",
+        "size": 9052
+      },
+      "updatedAt": "2026-12-30T16:23:55.549Z"
+    }
+  ],
+  "updatedAt": "2026-12-31T00:34:55.500Z"
+}

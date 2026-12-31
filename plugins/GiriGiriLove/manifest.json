@@ -1,0 +1,1 @@
+{"id":"org.community.girigirilove.video","name":"GiriGiriLove（仅简体）","version":"0.1.3","features":["browse"],"apiVersion":"0.1","mediaType":"video","entry":"index.js","languages":["zh-CN"],"author":"Local","license":"UNLICENSED","permissions":{"network":{"origins":["https://*.girigirilove.com"]}}}

@@ -1,0 +1,6 @@
+{
+ "id":"local.orbis.novel.lightnovel","name":"轻之国度","version":"0.1.1","apiVersion":"0.1","mediaType":"novel","entry":"index.js","languages":["zh-CN"],"author":"Personal","license":"MIT",
+ "description":"新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
+ "features":["browse","filters","account"],
+ "permissions":{"network":{"origins":["https://www.lightnovel.fun","https://api.lightnovel.fun","https://res.lightnovel.fun"]}}
+}

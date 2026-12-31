@@ -1,0 +1,7 @@
+{
+ "id":"local.orbis.novel.wenku8","name":"文库8 · 轻小说","version":"0.1.1","apiVersion":"0.1",
+ "mediaType":"novel","entry":"index.js","languages":["zh-CN"],"author":"Personal","license":"MIT",
+ "description":"搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+ "features":["browse","filters","account"],
+ "permissions":{"network":{"origins":["https://www.wenku8.net","https://pic.wenku8.net","https://pic.wenku8.com","https://img.wenku8.com","https://img.wenku8.net","https://dl.wenku8.com"]}}
+}

@@ -1,0 +1,14 @@
+{
+  "id": "org.example.orbis.gcores-podcast",
+  "name": "机核游戏频道（公开播客）",
+  "version": "0.1.0",
+  "apiVersion": "0.1",
+  "mediaType": "audio",
+  "entry": "index.js",
+  "languages": ["zh-CN"],
+  "author": "Independent connector",
+  "license": "MIT",
+  "description": "非官方连接器，仅读取机核发布的公开播客 RSS 元数据，不包含音频，不需要账号。",
+  "features": ["browse"],
+  "permissions": {"network":{"origins":["https://alioss.gcores.com"]}}
+}

@@ -1,2 +1,32 @@
-# Orbis-Plugins
-Orbis 非官方插件订阅仓库 · 动漫、轻小说与播客
+# Orbis Plugins
+
+个人维护的非官方 Orbis 连接器。仅包含插件代码，不包含媒体、账号和登录凭证。请按各站点的访问条件使用，安装前核对网络域名。
+
+## 订阅
+
+在 Orbis 的「我的 → 来源管理 → 订阅源目录 → 仓库」中添加下方地址，刷新后选择需要的插件。
+
+`https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/index.json`
+
+刷新目录，选择插件并确认权限。请保留原有插件，先核对名称和版本。不要将整个项目 ZIP 作为单个插件导入。dist 中各 ZIP 可单独导入。
+
+## 插件清单
+
+| 名称 | 版本 | 类别 |
+|---|---|---|
+| GiriGiriLove（仅简体） | 0.1.3 | 动漫 |
+| 文库8 | 0.1.1 | 轻小说 |
+| 轻之国度 | 0.1.1 | 轻小说 |
+| 哔哩轻小说 | 0.1.0 | 书目与试读 |
+| 机核游戏频道 | 0.1.0 | 播客 |
+
+## 更新
+
+修改 plugins 中对应的 index.js，保留 manifest.json 的 id 并递增 version。使用 Node.js 22 和 zip 命令，在根目录执行以下命令后提交到 main。catalog 分支由工作流维护，请勿手动编辑。仅向可信维护者开放写权限。
+
+```sh
+node market/build-index.mjs
+node market/validate-index.mjs index.json --verify-dist
+```
+
+market 下的构建脚本和 sdk 校验器来自 [Orbis Open Connector SDK](https://github.com/Hi-Orbis/orbis-connector-starter)，许可见 LICENSE-SDK。各插件许可见自己的 manifest.json。

@@ -1,16 +1,26 @@
 export default function createPlugin(host) {
   const url = 'https://www.huya.com/10188';
   const item = {id:'10188', title:'DANK1NG · 虎牙直播', url};
+  const plain={...item,id:'dank-plain',title:'DANK1NG · 仅看直播'};
+  const entries=[
+    {id:'plain',title:'仅看直播',episodeNumber:1,playable:true},
+    {id:'live',title:'弹幕版',episodeNumber:2,playable:true}
+  ];
   const agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   const headers = {Referer:url, Origin:'https://www.huya.com','User-Agent':agent};
   const flag=x=>!!x&&!/^(0|false|no)$/i.test(String(x).trim());
   async function checkPlaylist(b){
     try{
       const res=await host.request({method:'GET',url:b.url,headers,maxBytes:262144});
-      if(res.status===401||res.status===403)return 'denied';
-      if(res.status===200||res.status===206)return /^\s*#EXTM3U\b/.test(res.body||'')?'ok':'invalid';
-      return 'http'+res.status;
-    }catch(e){return 'unknown';}
+      if(res.status!==200&&res.status!==206)return 'HTTP'+res.status;
+      if(!/^\s*#EXTM3U\b/.test(res.body||''))return '非清单';
+      const end=res.url||b.url;
+      if(!/^https:\/\/(?:[a-z0-9-]+\.hls\.huya\.com|[a-z0-9-]+\.mobgslb\.tbcache\.com)\/[^\s\\#]+$/i.test(end))return '跳转域名异常';
+      if(end!==b.url)b.final=end;
+      return '正常';
+    }catch(e){
+      return e?.code==='ACCESS_DENIED'?'拒绝':e?.code==='AUTH_REQUIRED'?'需授权':'请求异常';
+    }
   }
   // Anonymous subscription to live:333393123 and chat:333393123.
   const chat = {
@@ -118,31 +128,8 @@ export default function createPlugin(host) {
     const status = live ? '直播中' : flag(info.isReplay) ? '重播中，主播未开播' : '未开播';
     return {html:r.body,info,profile,live,status};
   }
-  function list({query='',page=1}) {
-    const q = query.trim().toLowerCase();
-    return {items:page===1 && ['dank1ng','danking','蛋总','虎牙直播','10188','cs2'].some(s=>s.includes(q)) ? [item] : [],nextPage:null};
-  }
-  return {
-    parseLiveDanmaku,
-    async settings(){
-      return {items:[{key:'protocol',title:'直播线路',type:'radio',role:'line',defaultValue:'auto',
-        options:{auto:'自动（优先检测 HLS）',hls:'仅 HLS',flv:'仅 FLV（需播放器支持）'}}]};
-    },
-    async latest(input){ return list(input); },
-    async search(input){ return list(input); },
-    async detail(){
-      const {info,profile,status}=await room();
-      const result={...item,authors:['DANK1NG'],chapterCount:2,
-        description:status+' · 虎牙 10188'+(info.introduction?'\n'+info.introduction:'')+'\n只播放本人直播。开播后请重新进入直播间。'};
-      if (/^https:\/\/huyaimg\.msstatic\.com\//.test(profile.avatar)) result.cover={url:profile.avatar};
-      return result;
-    },
-    async chapters(){
-      const {status}=await room();
-      return {items:[{id:'live',title:'DANK1NG · 弹幕版 · '+status,live:true,playable:true},{id:'plain',title:'仅看直播 · 不连接弹幕',live:true,playable:true}],nextPage:null};
-    },
-    async resolve({chapterId,settings}){
-      const {html,live,status,info}=await room();
+  async function inspect(data,settings){
+      const {html,live,status,info}=data;
       if (!live) throw host.error('NOT_FOUND',status+'，请开播后再试');
       if (flag(info.isPayRoom)||flag(info.isSecret)) throw host.error('ACCESS_DENIED','请在虎牙官方客户端观看');
       const stream=parse(html,/\bstream\s*:\s*(\{"data"[^\n]*\})\s*[,;]?\s*(?:\n|$)/);
@@ -172,21 +159,69 @@ export default function createPlugin(host) {
       const hs=bases.filter(b=>b.hls).slice(0,3);
       const fs=bases.filter(b=>!b.hls).slice(0,2);
       const results=protocol==='flv'?[]:await Promise.all(hs.map(checkPlaylist));
-      const checked=hs.filter((b,i)=>results[i]==='ok');
-      const unknown=hs.filter((b,i)=>results[i]==='unknown');
+      return {hs,fs,results,rates,protocol};
+  }
+  async function diagnosis(){
+    try{
+      const data=await room();
+      if(!data.live)return data.status;
+      if(flag(data.info.isPayRoom)||flag(data.info.isSecret))return '房间有观看限制，请用官方入口';
+      const {hs,fs,results}=await inspect(data,{protocol:'hls'});
+      return '直播中 · HLS '+(hs.map((b,i)=>results[i]+(b.final?'(跳转)':'')).join('/')||'无')+' · FLV '+fs.length+'条未测';
+    }catch(e){
+      return '房间检查失败 · '+(['NOT_FOUND','PARSE_ERROR','ACCESS_DENIED','HTTP_ERROR'].includes(e?.code)?e.code:'请求异常');
+    }
+  }
+  function list({query='',page=1}) {
+    const q = query.trim().toLowerCase();
+    if(q==='仅看直播'||q==='纯净版')return {items:page===1?[plain]:[],nextPage:null};
+    return {items:page===1 && ['dank1ng','danking','蛋总','虎牙直播','10188','cs2'].some(s=>s.includes(q)) ? [item] : [],nextPage:null};
+  }
+  return {
+    parseLiveDanmaku,
+    async settings(){
+      return {items:[{key:'protocol',title:'直播线路',type:'radio',role:'line',defaultValue:'auto',
+        options:{auto:'自动（优先检测 HLS）',hls:'仅 HLS',flv:'仅 FLV（需播放器支持）'}}]};
+    },
+    async latest(input){ return list(input); },
+    async search(input){
+      if(['虎牙诊断','直播诊断'].includes(String(input.query||'').trim())&&Number(input.page||1)===1)
+        return {items:[{...item,title:'DANK1NG · '+await diagnosis()}],nextPage:null};
+      return list(input);
+    },
+    async detail({itemId}={}){
+      const only=itemId===plain.id;
+      return {...(only?plain:item),authors:['DANK1NG'],chapterCount:only?1:2,
+        description:'虎牙 10188 · 点击后检查开播状态和观看权限。搜索「虎牙诊断」查看直播清单状态。'};
+    },
+    async chapters({itemId,page=1}={}){
+      const items=itemId===plain.id?entries.slice(0,1):entries;
+      return {items:Number(page)===1?items:[],nextPage:null};
+    },
+    async resolve({itemId,chapterId,settings}){
+      if(!entries.some(e=>e.id===chapterId)||(itemId===plain.id&&chapterId!=='plain'))
+        throw host.error('BAD_INPUT','请返回直播间重新选择入口');
+      const {hs,fs,results,rates,protocol}=await inspect(await room(),settings);
+      const checked=hs.filter((b,i)=>results[i]==='正常');
+      const unknown=hs.filter((b,i)=>results[i]==='请求异常');
       const lines=protocol==='flv'?fs:protocol==='hls'?[...checked,...unknown]:
         [...checked,...fs,...unknown];
-      if(!lines.length&&results.includes('denied'))
+      if(!lines.length&&results.some(v=>['HTTP401','HTTP403','拒绝','需授权'].includes(v)))
         throw host.error('ACCESS_DENIED','虎牙拒绝了直播清单请求，请在官方直播间观看');
       if(!lines.length&&results.length)
         throw host.error('HTTP_ERROR','未获取到有效的 HLS 直播清单，请稍后重试');
       const sources=[];
       // Preserve the complete upstream URL first, including any existing ratio.
-      const limit=Math.floor(30/Math.max(1,lines.length));
+      const limit=Math.floor((30-checked.filter(b=>b.final).length)/Math.max(1,lines.length));
       for(const [i,b] of lines.entries()){
         const existing=b.url.match(/[?&]ratio=(\d+)(?:&|$)/);
         const rate=existing?Number(existing[1]):0;
         const defaults=rates.find(q=>q.rate===rate);
+        if(b.final){
+          const quality=defaults?.quality||'默认';
+          sources.push({id:'final'+i,line:b.line+' · 直达',quality,label:quality+' · '+b.line+' · 直达',
+            url:b.final,headers,expiresAt:Date.now()+60000,live:true,mimeType:'application/vnd.apple.mpegurl'});
+        }
         const choices=[{rate,quality:defaults?.quality||'默认'},...rates.filter(q=>q.rate!==rate)].slice(0,limit);
         for(const [j,q] of choices.entries()){
           const link=j===0?b.url:existing?

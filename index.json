@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2026-12-31T07:20:45.921Z"
+      "updatedAt": "2026-12-31T07:31:53.221Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -93,7 +93,7 @@
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说 · 书目与试读",
       "mediaType": "novel",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
@@ -105,16 +105,18 @@
         "network": {
           "origins": [
             "https://www.linovelib.com",
-            "https://img3.readpai.com"
+            "https://img3.readpai.com",
+            "https://w.linovelib.com",
+            "https://www.bilinovel.net"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "929013290acc0e547b4bafb81844cec41eb9153056181162804bbd8fc2a7000b",
-        "size": 7350
+        "sha256": "3016c8fe2c624be0e41e943ee07c4d1faf191149fcbb40d41e4c6779b3c65f66",
+        "size": 7482
       },
-      "updatedAt": "2026-12-30T16:23:55.549Z"
+      "updatedAt": "2026-12-31T07:31:53.221Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
@@ -146,8 +148,8 @@
         "sha256": "ab508869889d58ead4f8630ca80e3ab98dc528dc0f0f6a38d2aa15bf3b2dccac",
         "size": 16034
       },
-      "updatedAt": "2026-12-31T07:20:45.921Z"
+      "updatedAt": "2026-12-31T07:31:53.221Z"
     }
   ],
-  "updatedAt": "2026-12-31T07:20:45.921Z"
+  "updatedAt": "2026-12-31T07:31:53.221Z"
 }

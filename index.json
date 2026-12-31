@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "name": "Orbis Plugins · 动漫、轻小说、直播与播客",
+  "name": "Orbis Plugins · 动漫、轻小说与直播",
   "description": "个人维护的非官方插件合集。登录仅在对应网站完成。",
   "plugins": [
     {
@@ -31,7 +31,7 @@
         "sha256": "eeadbc5267d504240f917421f1b79945ecdd4ff6d5a82481af403200e49d3c2c",
         "size": 9468
       },
-      "updatedAt": "2026-12-31T02:15:41.861Z"
+      "updatedAt": "2026-12-31T02:19:06.929Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -114,36 +114,6 @@
       "updatedAt": "2026-12-30T16:23:55.549Z"
     },
     {
-      "id": "local.orbis.podcast.shiyuji",
-      "name": "时雨集 · 稻边",
-      "mediaType": "audio",
-      "version": "0.1.0",
-      "apiVersion": "0.1",
-      "author": "Independent connector",
-      "description": "稻边的单人播客。公开单集按发布时间倒序排列。",
-      "license": "MIT",
-      "languages": [
-        "zh-CN"
-      ],
-      "permissions": {
-        "network": {
-          "origins": [
-            "https://itunes.apple.com",
-            "https://is1-ssl.mzstatic.com",
-            "https://www.xiaoyuzhoufm.com",
-            "https://dts-api.xiaoyuzhoufm.com",
-            "https://media.xyzcdn.net"
-          ]
-        }
-      },
-      "download": {
-        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.podcast.shiyuji.zip",
-        "sha256": "2e3cfbf9d8354381dd8b3b509f7f832f6ecc80e3f8c1958731ac8f72598ca203",
-        "size": 3606
-      },
-      "updatedAt": "2026-12-31T02:15:41.861Z"
-    },
-    {
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
@@ -175,5 +145,5 @@
       "updatedAt": "2026-12-30T16:23:55.549Z"
     }
   ],
-  "updatedAt": "2026-12-31T02:15:41.861Z"
+  "updatedAt": "2026-12-31T02:19:06.929Z"
 }

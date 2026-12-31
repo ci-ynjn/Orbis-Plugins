@@ -31,18 +31,20 @@
         "sha256": "eeadbc5267d504240f917421f1b79945ecdd4ff6d5a82481af403200e49d3c2c",
         "size": 9468
       },
-      "updatedAt": "2026-12-31T02:19:06.929Z"
+      "updatedAt": "2026-12-31T02:45:07.695Z"
     },
     {
       "id": "org.community.girigirilove.video",
-      "name": "GiriGiriLove（仅简体）",
+      "name": "GiriGiriLove",
       "mediaType": "video",
-      "version": "0.1.3",
+      "version": "0.2.0",
       "apiVersion": "0.1",
       "author": "Local",
+      "description": "可选简体优先或繁体优先，支持按集切换可用播放线路。",
       "license": "UNLICENSED",
       "languages": [
-        "zh-CN"
+        "zh-CN",
+        "zh-TW"
       ],
       "permissions": {
         "network": {
@@ -53,10 +55,10 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/org.community.girigirilove.video.zip",
-        "sha256": "99734fec801f65beacf991386408aac25e4790325e124ec8c7b2dd392ff6f68a",
-        "size": 4388
+        "sha256": "7f6c7fdc03ac9930ae58dc5fb1a4e91b4ff033e69773f5e9d93cf73d7520fc67",
+        "size": 6377
       },
-      "updatedAt": "2026-12-30T16:23:55.549Z"
+      "updatedAt": "2026-12-31T02:44:10.411Z"
     },
     {
       "id": "local.orbis.novel.lightnovel",
@@ -145,5 +147,5 @@
       "updatedAt": "2026-12-30T16:23:55.549Z"
     }
   ],
-  "updatedAt": "2026-12-31T02:19:06.929Z"
+  "updatedAt": "2026-12-31T02:45:07.695Z"
 }

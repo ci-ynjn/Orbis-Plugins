@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "Orbis Plugins · 动漫、轻小说与直播",
-  "description": "个人维护的非官方插件合集。登录仅在对应网站完成。",
+  "description": "个人维护的非官方插件合集。",
   "plugins": [
     {
       "id": "local.orbis.video.huya10188",
@@ -31,7 +31,7 @@
         "sha256": "eeadbc5267d504240f917421f1b79945ecdd4ff6d5a82481af403200e49d3c2c",
         "size": 9468
       },
-      "updatedAt": "2026-12-31T02:45:07.695Z"
+      "updatedAt": "2026-12-31T05:56:13.257Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -119,7 +119,7 @@
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
@@ -141,11 +141,11 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.wenku8.zip",
-        "sha256": "caba48a90ecf5fb7500c56ae4737e4a0f458aebc1b8d8ed6470fd6a6e78d62ea",
-        "size": 9052
+        "sha256": "b904cbcd53eb43d8211b0aea02be9b0f1f6f23d8ba4bd4d7e68aaa0fa77b60ac",
+        "size": 12775
       },
-      "updatedAt": "2026-12-30T16:23:55.549Z"
+      "updatedAt": "2026-12-31T05:56:13.257Z"
     }
   ],
-  "updatedAt": "2026-12-31T02:45:07.695Z"
+  "updatedAt": "2026-12-31T05:56:13.257Z"
 }

@@ -54,8 +54,16 @@ assert.deepEqual(await read('甲<img src="'+img+'1.jpg">乙<div class="divimage"
 assert.deepEqual(await read('<div class="divimage"><script>load(["'+original+'","'+original+'","'+img+'3.jpg"])</script></div>'),
   [original,img+'3.jpg']);
 await assert.rejects(read('<img src="https://unlisted.invalid/test.jpg?session=secret">'),
-  e=>e.code==='PARSE_ERROR'&&e.message.includes('W8-013')&&!e.message.includes('secret'));
+  e=>e.code==='PARSE_ERROR'&&e.message.includes('W8-014')&&!e.message.includes('secret'));
 await assert.rejects(read('<img src="javascript:alert(1)">'),{code:'PARSE_ERROR'});
+// The historical /pictures/ server may redirect to this exact CDN origin.
+const cdn='https://pic.777743.xyz/0/101/222/11588.jpg';
+assert.deepEqual(await read('<div class="divimage"><a href="'+cdn+'"><img class="imagecontent" src="'+cdn+'"></a></div>'),[cdn]);
+assert.deepEqual(await read('<img data-src="'+cdn.slice(6)+'" src="loading.gif">'),[cdn]);
+assert.deepEqual(await read('<!--image-->'+cdn+'<!--image-->'),[cdn]);
+assert.deepEqual(await read('<div class="divimage"><script>show("'+cdn+'")</script></div>'),[cdn]);
+await assert.rejects(read('<img src="https://pic.777743.xyz.invalid/0/101/222/11588.jpg">'),{code:'PARSE_ERROR'});
+await assert.rejects(read('<img src="https://other.777743.xyz/0/101/222/11588.jpg">'),{code:'PARSE_ERROR'});
 status=403;
 await assert.rejects(read('blocked'),{code:'ACCESS_DENIED'});
 console.log('Wenku8 reading checks passed');

@@ -13,7 +13,7 @@ export default function createPlugin(host) {
   }
   function cover(src){
     const url=(src||'').replace(/^http:/,'https:').replace(/^\/\//,'https://').replace(/^\//,base+'/');
-    if(/^https:\/\/(?:(?:pic|img)\.wenku8\.(?:com|net)|www\.wenku8\.net|dl\.wenku8\.com)\/[^\s\\]+$/i.test(url))
+    if(/^https:\/\/(?:(?:pic|img)\.wenku8\.(?:com|net)|www\.wenku8\.net|dl\.wenku8\.com|pic\.777743\.xyz)\/[^\s\\]+$/i.test(url))
       return {cover:{url,headers:{Referer:base+'/'}}};
     return {};
   }
@@ -96,7 +96,7 @@ export default function createPlugin(host) {
     const source=(await first(html,'#content'))?.html||'';
     const resources=[];
     const file=/\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i;
-    const gallery=/imagecontent|divimage|<img\b|<!--\s*image|\/pictures\//i;
+    const gallery=/imagecontent|divimage|<img\b|<!--\s*image|\/pictures\/|pic\.777743\.xyz\//i;
     const picHost='https://pic.wenku8.com';
     // Decode URL punctuation only. Never execute page scripts or follow arbitrary hosts.
     function decode(raw){
@@ -110,7 +110,7 @@ export default function createPlugin(host) {
       let s=decode(raw);
       if(!s||/[\s\\<>"'{}\x00-\x1f]/.test(s)||/^(?:data|javascript|blob):/i.test(s))return;
       s=s.replace(/^(https?:\/\/[^/:]+):(?:443|80)\//i,'$1/');
-      if(/^(?:pic|img)\.wenku8\.(?:com|net)\//i.test(s))s='https://'+s;
+      if(/^(?:(?:pic|img)\.wenku8\.(?:com|net)|pic\.777743\.xyz)\//i.test(s))s='https://'+s;
       if(/^\/?pictures\/\d+\/\d+\/\d+\//i.test(s))s=picHost+'/'+s.replace(/^\//,'');
       if(!/^(?:https?:|\/)/i.test(s)){
         if(!/^[a-z0-9_.%-][^:]*$/i.test(s)||!file.test(s))return;
@@ -134,8 +134,8 @@ export default function createPlugin(host) {
     // A thumbnail, click handler or script can contain the original's numerical path.
     // Rebuild just that path on the picture server, never forwarding tokens or scripts.
     function originals(fragment){
-      const paths=decode(fragment).match(/\/pictures\/\d+\/\d+\/\d+\/[\w.-]+\.(?:jpe?g|webp|png|avif|gif)\b/gi)||[];
-      return [...new Set(paths)].map(p=>picture(picHost+p)).filter(Boolean);
+      const paths=decode(fragment).match(/(?:\/pictures|\/\/pic\.777743\.xyz)\/\d+\/\d+\/\d+\/[\w.-]+\.(?:jpe?g|webp|png|avif|gif)\b/gi)||[];
+      return [...new Set(paths)].map(p=>picture(p.startsWith('//')?'https:'+p:picHost+p)).filter(Boolean);
     }
     function imageTag(tag){
       for(const name of attrs){
@@ -221,7 +221,7 @@ export default function createPlugin(host) {
         const hostName=decode(source).match(/\/\/([a-z0-9.-]{1,64})\//i)?.[1];
         const kind=hostName||(/<script\b/i.test(source)?'脚本':'无直链');
         const ids=url.match(/\/(\d+)\/(\d+)\.htm$/);
-        throw host.error('PARSE_ERROR','插图解析失败 W8-013 · '+ids[1]+'/'+ids[2]+' · '+tags.length+' 图 · '+kind);
+        throw host.error('PARSE_ERROR','插图解析失败 W8-014 · '+ids[1]+'/'+ids[2]+' · '+tags.length+' 图 · '+kind);
       }
       throw host.error('PARSE_ERROR','该章节没有返回正文或可用插图，请检查原网页');
     }

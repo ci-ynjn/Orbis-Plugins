@@ -1,0 +1,81 @@
+name: Shiyuji RSS
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shiyuji.yml']
+permissions:
+  contents: write
+concurrency: shiyuji-feed
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Generate and validate public episode metadata
+        shell: python
+        run: |
+          import datetime, email.utils, json, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+          pid = '697d89b181f5d59286969451'
+          url = 'https://itunes.apple.com/lookup?id=1885855012&country=cn&entity=podcastEpisode&limit=200'
+          with urllib.request.urlopen(url,timeout=35) as response:
+              rows = json.load(response)['results']
+          root = ET.Element('rss',version='2.0',attrib={'xmlns:itunes':'http://www.itunes.com/dtds/podcast-1.0.dtd'})
+          c = ET.SubElement(root,'channel')
+          def add(node,key,value):
+              ET.SubElement(node,key).text = str(value)
+          link = 'https://www.xiaoyuzhoufm.com/podcast/'+pid
+          add(c,'title','时雨集')
+          add(c,'link',link)
+          add(c,'description','稻边的单人播客。非官方订阅目录，音频由原发布平台提供。')
+          add(c,'language','zh-cn')
+          add(c,'itunes:author','稻边')
+          cover = rows[0].get('artworkUrl600','')
+          if cover.startswith('https://is1-ssl.mzstatic.com/'):
+              ET.SubElement(c,'itunes:image',href=cover)
+              img = ET.SubElement(c,'image')
+              for k,v in [('url',cover),('title','时雨集'),('link',link)]: add(img,k,v)
+          seen=set()
+          for r in sorted(rows,key=lambda r:r.get('releaseDate',''),reverse=True):
+              if r.get('kind')!='podcast-episode' or str(r.get('collectionId'))!='1885855012': continue
+              audio = r.get('episodeUrl','')
+              if not audio.startswith(('https://dts-api.xiaoyuzhoufm.com/track/'+pid+'/', 'https://media.xyzcdn.net/'+pid+'/')): continue
+              guid=str(r.get('episodeGuid') or r['trackId'])
+              if guid in seen: continue
+              seen.add(guid)
+              item=ET.SubElement(c,'item')
+              add(item,'title',r['trackName'])
+              add(item,'description',r['trackName']+' · 时雨集')
+              ET.SubElement(item,'guid',isPermaLink='false').text=guid
+              add(item,'link',r.get('trackViewUrl') or link)
+              add(item,'pubDate',email.utils.format_datetime(datetime.datetime.fromisoformat(r['releaseDate'].replace('Z','+00:00')),usegmt=True))
+              if r.get('trackTimeMillis'): add(item,'itunes:duration',int(r['trackTimeMillis'])//1000)
+              mp3=r.get('episodeFileExtension')=='mp3' or urllib.parse.urlsplit(audio).path.lower().endswith('.mp3')
+              ET.SubElement(item,'enclosure',url=audio,length=str(int(r.get('episodeFileSize') or 0)),type='audio/mpeg' if mp3 else 'audio/mp4')
+          assert seen, 'No episodes found'
+          ET.indent(root)
+          ET.ElementTree(root).write('shiyuji.xml',encoding='utf-8',xml_declaration=True)
+          assert len(ET.parse('shiyuji.xml').findall('./channel/item/enclosure'))==len(seen)
+          print('Validated episodes:',len(seen))
+      - name: Publish only changed XML
+        run: |
+          set -eu
+          mv shiyuji.xml "$RUNNER_TEMP/feed.xml"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin podcast-rss; then
+            git fetch origin refs/heads/podcast-rss
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan podcast-rss
+          fi
+          cp "$RUNNER_TEMP/feed.xml" shiyuji.xml
+          git add shiyuji.xml
+          git diff --cached --quiet && exit 0
+          git commit -m 'Refresh Shiyuji podcast feed'
+          git push origin HEAD:refs/heads/podcast-rss

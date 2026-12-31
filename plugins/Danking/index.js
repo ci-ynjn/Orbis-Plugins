@@ -90,7 +90,15 @@ export default function createPlugin(host) {
     throw host.error('PARSE_ERROR','虎牙页面格式已变化，请打开官方直播间查看');
   }
   async function room() {
-    const r = await host.request({url,method:'GET',headers:{'Cache-Control':'no-cache'}});
+    // The TT_ROOM_DATA and TT_PROFILE_INFO fields are part of the desktop page.
+    const options={method:'GET',headers:{
+      'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      Accept:'text/html,application/xhtml+xml'
+    }};
+    let r=await host.request({...options,url});
+    if (r.status===200 && !/TT_ROOM_DATA\s*=/.test(r.body)){
+      r=await host.request({...options,url:'https://www.huya.com/dank1ng'});
+    }
     if (r.status !== 200) throw host.error('HTTP_ERROR','虎牙暂时无法访问，请稍后重试');
     const info = parse(r.body,/TT_ROOM_DATA\s*=\s*(\{[^\n]*?\})\s*;/);
     const profile = parse(r.body,/TT_PROFILE_INFO\s*=\s*(\{[^\n]*?\})\s*;/);

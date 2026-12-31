@@ -8,7 +8,7 @@ export default function createPlugin(host){
     return String(id);
   }
   const book=id=>root+'/novel/'+valid(id)+'.html';
-  const imageOK=url=>/^https:\/\/(?:www\.linovelib\.com|img3\.readpai\.com)\/[^\s\\]+$/i.test(url);
+  const imageOK=url=>/^https:\/\/(?:(?:www|w)\.linovelib\.com|www\.bilinovel\.net|img3\.readpai\.com)\/[^\s\\]+$/i.test(url);
   function cover(url){
     url=clean(url).replace(/^\/(?!\/)/,root+'/').replace(/^\/\//,'https://');
     return imageOK(url)&&!url.includes('book-cover-no')?{cover:{url,headers:{Referer:home}}}:{};
@@ -41,7 +41,7 @@ export default function createPlugin(host){
   }
   async function catalogue({query,filter,page=1}={}){
     const q=clean(query),order=filter?.sort?.[0];
-    const direct=q.match(/^(?:#|https?:\/\/(?:www|w|m)\.(?:linovelib|bilinovel)\.com\/novel\/)([1-9]\d{0,9})(?:\.html|\/catalog|\/\d+(?:_\d+)?\.html)?(?:[?#].*)?$/i);
+    const direct=q.match(/^(?:#|https?:\/\/(?:www|w|m)\.(?:linovelib\.com|bilinovel\.(?:com|net))\/novel\/)([1-9]\d{0,9})(?:\.html|\/catalog|\/\d+(?:_\d+)?\.html)?(?:[?#].*)?$/i);
     if(direct)return {items:[await detail({itemId:direct[1]})],nextPage:null};
     const sort=Object.keys(sorts).includes(order)?order:'lastupdate';
     const path=q?'/S6/?searchkey='+encodeURIComponent(q)+(page>1?'&page='+page:''):'/top/'+sort+'/'+page+'.html';
@@ -68,7 +68,7 @@ export default function createPlugin(host){
     const key=valid(itemId),{html}=await get('/novel/'+key+'/catalog',book(key));
     const items=[],seen=new Set();
     let group='';
-    for(const a of await host.html.select(html,'#volume-list a[href]')){
+    for(const a of await host.html.select(html,'#volume-list a[href], #volumes a[href], .chapter-li a[href]')){
       const m=a.attrs.href.match(/\/novel\/(\d+)\/(vol_)?(\d+)\.html/);
       if(!m||m[1]!==key)continue;
       const title=clean(a.text);

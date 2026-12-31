@@ -1,34 +1,8 @@
 {
   "schemaVersion": 1,
-  "name": "Orbis Plugins · 动漫、轻小说与播客",
+  "name": "Orbis Plugins · 动漫、轻小说",
   "description": "个人维护的非官方插件合集。登录仅在对应网站完成。",
   "plugins": [
-    {
-      "id": "org.example.orbis.gcores-podcast",
-      "name": "机核游戏频道（公开播客）",
-      "mediaType": "audio",
-      "version": "0.1.0",
-      "apiVersion": "0.1",
-      "author": "Independent connector",
-      "description": "非官方连接器，仅读取机核发布的公开播客 RSS 元数据，不包含音频，不需要账号。",
-      "license": "MIT",
-      "languages": [
-        "zh-CN"
-      ],
-      "permissions": {
-        "network": {
-          "origins": [
-            "https://alioss.gcores.com"
-          ]
-        }
-      },
-      "download": {
-        "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/main/dist/org.example.orbis.gcores-podcast.zip",
-        "sha256": "b188db2496ed96bdaa51bc2b0e4269ce8e864d78e28fa5ec265eb61f59507649",
-        "size": 7481
-      },
-      "updatedAt": "2026-12-30T16:23:55.549Z"
-    },
     {
       "id": "org.community.girigirilove.video",
       "name": "GiriGiriLove（仅简体）",

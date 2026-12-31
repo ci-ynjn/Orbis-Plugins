@@ -7,7 +7,7 @@
       "id": "local.orbis.video.huya10188",
       "name": "虎牙 · DANK1NG 直播",
       "mediaType": "video",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "apiVersion": "0.1",
       "author": "Independent connector",
       "license": "MIT",
@@ -29,10 +29,10 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.video.huya10188.zip",
-        "sha256": "4a26ade0c87f8716788bdc48b663dfe40d4b4bbd77c81d029ae41cae81fc8a40",
-        "size": 12942
+        "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
+        "size": 14126
       },
-      "updatedAt": "2026-12-31T06:12:17.743Z"
+      "updatedAt": "2026-12-31T06:17:16.406Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -145,8 +145,8 @@
         "sha256": "b904cbcd53eb43d8211b0aea02be9b0f1f6f23d8ba4bd4d7e68aaa0fa77b60ac",
         "size": 12775
       },
-      "updatedAt": "2026-12-31T06:12:17.743Z"
+      "updatedAt": "2026-12-31T06:17:16.406Z"
     }
   ],
-  "updatedAt": "2026-12-31T06:12:17.743Z"
+  "updatedAt": "2026-12-31T06:17:16.406Z"
 }

@@ -88,6 +88,85 @@ export default function createPlugin(host) {
     const next=(await select(html,'a[href]')).some(a=>Number(a.attrs.href.match(/[?&]page=(\d+)/)?.[1])===page+1);
     return {items,nextPage:next&&items.length?page+1:null};
   }
+  // Some galleries have no paragraph nodes, or use HTTP thumbnails with a linked original.
+  async function chapterBlocks(html,url){
+    const attrs=['data-original','data-src','data-lazy-src','data-url','data-actualsrc','src'];
+    const opt={baseUrl:url,referer:url,imageAttrs:attrs,removeSelectors:['#contentdp','.ads','script','style']};
+    const source=(await first(html,'#content'))?.html||'';
+    const resources=[];
+    function picture(raw){
+      let s=String(raw||'').trim().replace(/&amp;/gi,'&');
+      if(!s||/[\s\\<>"'{}]/.test(s)||/^(?:data|javascript|blob):/i.test(s))return;
+      if(!/^(?:https?:|\/)/i.test(s)){
+        if(!/^[a-z0-9_.%-][^:]*\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i.test(s))return;
+        let dir=url.slice(0,url.lastIndexOf('/')+1);
+        while(s.startsWith('../')){
+          if(dir===base+'/')return;
+          dir=dir.slice(0,dir.lastIndexOf('/',dir.length-2)+1);
+          s=s.slice(3);
+        }
+        s=dir+s.replace(/^\.\//,'');
+      }
+      const v=cover(s).cover?.url;
+      if(!v||/\/(?:loading|placeholder|blank|spacer|transparent|pixel|1x1|lazyload)\.\w+(?:[?#]|$)/i.test(v))return;
+      return {type:'image',resource:{url:v,headers:{Referer:url}}};
+    }
+    function attr(tag,name){
+      const re=new RegExp('\\s'+name+'\\s*=\\s*(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))','i');
+      const m=tag.match(re);
+      return m&&(m[1]||m[2]||m[3]||'');
+    }
+    function imageTag(tag){
+      for(const name of attrs){
+        const img=picture(attr(tag,name));
+        if(img)return img;
+      }
+    }
+    const marker=img=>img?'[W8FIG'+(resources.push(img)-1)+']':'';
+    if(source&&!/<img\b|<!--\s*image|<a\b[^>]*\.(?:jpe?g|png|webp|gif|avif)/i.test(source)&&!/divimage|imagecontent/i.test(html)){
+      const text=await host.html.blocks(html,'#content',opt);
+      if(text.length)return text;
+    }
+    const body=source.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
+      .replace(/<div\b[^>]*(?:id=["']contentdp["']|class=["']ads["'])[^>]*>[\s\S]*?<\/div\s*>/gi,'')
+      .replace(/<!--\s*image\s*-->\s*([^<]+?)\s*<!--\s*\/?image\s*-->/gi,(_,s)=>marker(picture(s)))
+      .replace(/<a\b[^>]*>\s*(<img\b[^>]*>)?\s*<\/a\s*>/gi,(all,tag)=>{
+        const href=attr(all,'href');
+        const full=href&&/\.(?:jpe?g|png|webp|gif|avif)(?:[?#]|$)/i.test(href)&&picture(href);
+        return full?marker(full):all;
+      })
+      .replace(/<img\b[^>]*>/gi,tag=>marker(imageTag(tag)));
+    const parsed=await host.html.blocks(source?'<div id="content">'+body+'</div>':html,'#content',opt);
+    const blocks=[];
+    for(const block of parsed){
+      if(block.type!=='paragraph'||!resources.length||!block.text.includes('[W8FIG')){
+        blocks.push(block);continue;
+      }
+      for(const part of block.text.split(/(\[W8FIG\d+\])/)){
+        const key=part.match(/^\[W8FIG(\d+)\]$/)?.[1];
+        if(resources[key])blocks.push(resources[key]);
+        else if(part.trim())blocks.push({type:'paragraph',text:part.trim()});
+      }
+    }
+    if(!blocks.some(b=>b.type==='image')){
+      const seen=new Set();
+      for(const n of await select(html,'.divimage img, img.imagecontent')){
+        const img=imageTag(n.outerHtml||'')||attrs.map(k=>picture(n.attrs[k])).find(Boolean);
+        if(img&&!seen.has(img.resource.url)){
+          seen.add(img.resource.url);blocks.push(img);
+        }
+      }
+      if(!seen.size)blocks.push(...resources);
+    }
+    if(!blocks.length){
+      if(/请先登[录陆]|您还没有登[录陆]|只有注册用户才能/.test(html))
+        throw host.error('AUTH_REQUIRED','文库8要求登录，请在来源内重新登录');
+      if(/imagecontent|divimage|<img\b|<!--\s*image/i.test(source))
+        throw host.error('PARSE_ERROR','此章有插图，但未识别到受支持的图片地址');
+      throw host.error('PARSE_ERROR','该章节没有返回正文或可用插图，请检查原网页');
+    }
+    return blocks;
+  }
   const folder=id=>base+'/novel/'+Math.floor(Number(id)/1000)+'/'+id+'/';
   return {
     async loginUi(){
@@ -125,8 +204,7 @@ export default function createPlugin(host) {
     async read({itemId,chapterId}){
       const url=folder(check(itemId))+check(chapterId)+'.htm';
       const {html}=await fetchPage(url);
-      const blocks=await host.html.blocks(html,'#content',{baseUrl:url,referer:url,removeSelectors:['#contentdp','.ads','script','style']});
-      if(!blocks.length) throw host.error('PARSE_ERROR','未取得正文，请检查登录状态和章节访问权限');
+      const blocks=await chapterBlocks(html,url);
       return {kind:'novel',blocks};
     }
   };

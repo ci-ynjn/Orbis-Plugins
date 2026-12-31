@@ -88,17 +88,32 @@ export default function createPlugin(host) {
     const next=(await select(html,'a[href]')).some(a=>Number(a.attrs.href.match(/[?&]page=(\d+)/)?.[1])===page+1);
     return {items,nextPage:next&&items.length?page+1:null};
   }
-  // Some galleries have no paragraph nodes, or use HTTP thumbnails with a linked original.
+  // Keep the chapter as the Referer. Only emit images from the declared origins.
   async function chapterBlocks(html,url){
-    const attrs=['data-original','data-src','data-lazy-src','data-url','data-actualsrc','src'];
+    const attrs=['data-original','data-src','data-lazy-src','data-url','data-actualsrc',
+      'data-echo','data-lazy','data-original-src','data-img','data-image','data-cfsrc','_src','src'];
     const opt={baseUrl:url,referer:url,imageAttrs:attrs,removeSelectors:['#contentdp','.ads','script','style']};
     const source=(await first(html,'#content'))?.html||'';
     const resources=[];
+    const file=/\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i;
+    const gallery=/imagecontent|divimage|<img\b|<!--\s*image|\/pictures\//i;
+    const picHost='https://pic.wenku8.com';
+    // Decode URL punctuation only. Never execute page scripts or follow arbitrary hosts.
+    function decode(raw){
+      return String(raw||'').trim().replace(/&amp;/gi,'&')
+        .replace(/&#(x[\da-f]{1,4}|\d{1,5});/gi,(s,n)=>{
+          const c=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);
+          return c>=33&&c<=126?String.fromCharCode(c):s;
+        }).replace(/&sol;|\\\/|\\u002f|\\x2f/gi,'/').replace(/&colon;|\\u003a|\\x3a/gi,':');
+    }
     function picture(raw){
-      let s=String(raw||'').trim().replace(/&amp;/gi,'&');
-      if(!s||/[\s\\<>"'{}]/.test(s)||/^(?:data|javascript|blob):/i.test(s))return;
+      let s=decode(raw);
+      if(!s||/[\s\\<>"'{}\x00-\x1f]/.test(s)||/^(?:data|javascript|blob):/i.test(s))return;
+      s=s.replace(/^(https?:\/\/[^/:]+):(?:443|80)\//i,'$1/');
+      if(/^(?:pic|img)\.wenku8\.(?:com|net)\//i.test(s))s='https://'+s;
+      if(/^\/?pictures\/\d+\/\d+\/\d+\//i.test(s))s=picHost+'/'+s.replace(/^\//,'');
       if(!/^(?:https?:|\/)/i.test(s)){
-        if(!/^[a-z0-9_.%-][^:]*\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i.test(s))return;
+        if(!/^[a-z0-9_.%-][^:]*$/i.test(s)||!file.test(s))return;
         let dir=url.slice(0,url.lastIndexOf('/')+1);
         while(s.startsWith('../')){
           if(dir===base+'/')return;
@@ -108,7 +123,7 @@ export default function createPlugin(host) {
         s=dir+s.replace(/^\.\//,'');
       }
       const v=cover(s).cover?.url;
-      if(!v||/\/(?:loading|placeholder|blank|spacer|transparent|pixel|1x1|lazyload)\.\w+(?:[?#]|$)/i.test(v))return;
+      if(!v||/\/(?:s?loading|placeholder|blank|spacer|transparent|pixel|1x1|lazyload|nocover)\.\w+(?:[?#]|$)/i.test(v))return;
       return {type:'image',resource:{url:v,headers:{Referer:url}}};
     }
     function attr(tag,name){
@@ -116,23 +131,48 @@ export default function createPlugin(host) {
       const m=tag.match(re);
       return m&&(m[1]||m[2]||m[3]||'');
     }
+    // A thumbnail, click handler or script can contain the original's numerical path.
+    // Rebuild just that path on the picture server, never forwarding tokens or scripts.
+    function originals(fragment){
+      const paths=decode(fragment).match(/\/pictures\/\d+\/\d+\/\d+\/[\w.-]+\.(?:jpe?g|webp|png|avif|gif)\b/gi)||[];
+      return [...new Set(paths)].map(p=>picture(picHost+p)).filter(Boolean);
+    }
     function imageTag(tag){
       for(const name of attrs){
+        if(name==='src'){
+          const list=attr(tag,'data-srcset')||attr(tag,'srcset')||'';
+          for(const item of list.split(',').reverse()){
+            const candidate=picture(item.trim().split(/\s+/)[0]);
+            if(candidate)return candidate;
+          }
+        }
         const img=picture(attr(tag,name));
         if(img)return img;
       }
+      return originals(tag)[0];
     }
     const marker=img=>img?'[W8FIG'+(resources.push(img)-1)+']':'';
-    if(source&&!/<img\b|<!--\s*image|<a\b[^>]*\.(?:jpe?g|png|webp|gif|avif)/i.test(source)&&!/divimage|imagecontent/i.test(html)){
+    if(source&&!gallery.test(source)&&!/<a\b[^>]*\.(?:jpe?g|png|webp|gif|avif)/i.test(source)&&!/divimage|imagecontent/i.test(html)){
       const text=await host.html.blocks(html,'#content',opt);
       if(text.length)return text;
     }
-    const body=source.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
-      .replace(/<div\b[^>]*(?:id=["']contentdp["']|class=["']ads["'])[^>]*>[\s\S]*?<\/div\s*>/gi,'')
-      .replace(/<!--\s*image\s*-->\s*([^<]+?)\s*<!--\s*\/?image\s*-->/gi,(_,s)=>marker(picture(s)))
-      .replace(/<a\b[^>]*>\s*(<img\b[^>]*>)?\s*<\/a\s*>/gi,(all,tag)=>{
-        const href=attr(all,'href');
-        const full=href&&/\.(?:jpe?g|png|webp|gif|avif)(?:[?#]|$)/i.test(href)&&picture(href);
+    const content=source.replace(/<div\b[^>]*(?:id=["']contentdp["']|class=["']ads["'])[^>]*>[\s\S]*?<\/div\s*>/gi,'');
+    const scripts=/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+    const inline=new Set(originals(content.replace(scripts,'')).map(img=>img.resource.url));
+    const stripped=content.replace(scripts,(tag,type)=>{
+      if(type.toLowerCase()!=='script')return '';
+      return originals(tag).filter(img=>!inline.has(img.resource.url)).map(marker).join('');
+    });
+    const body=stripped
+      .replace(/<!--\s*image\s*-->\s*([^<]+?)\s*<!--\s*\/?image\s*-->/gi,(_,s)=>marker(picture(s)||originals(s)[0]))
+      .replace(/<div\b[^>]*\bdivimage\b[^>]*>\s*<\/div\s*>/gi,tag=>{
+        const title=attr(tag,'title');
+        return marker((file.test(title)&&picture(title))||imageTag(tag));
+      })
+      .replace(/<a\b[^>]*>\s*(?:<img\b[^>]*>)?\s*<\/a\s*>/gi,all=>{
+        const link=all.slice(0,all.indexOf('>')+1);
+        const href=attr(link,'href');
+        const full=(href&&file.test(href)&&picture(href))||originals(link)[0];
         return full?marker(full):all;
       })
       .replace(/<img\b[^>]*>/gi,tag=>marker(imageTag(tag)));
@@ -150,19 +190,39 @@ export default function createPlugin(host) {
     }
     if(!blocks.some(b=>b.type==='image')){
       const seen=new Set();
-      for(const n of await select(html,'.divimage img, img.imagecontent')){
-        const img=imageTag(n.outerHtml||'')||attrs.map(k=>picture(n.attrs[k])).find(Boolean);
+      function add(img){
         if(img&&!seen.has(img.resource.url)){
           seen.add(img.resource.url);blocks.push(img);
         }
       }
-      if(!seen.size)blocks.push(...resources);
+      // Replacement passes run by tag type, but markers in the final HTML are in page order.
+      for(const key of body.match(/\[W8FIG\d+\]/g)||[])add(resources[Number(key.slice(6,-1))]);
+      if(!seen.size){
+        for(const n of await select(html,'.divimage img, img.imagecontent, .divimage a, .divimage[title]')){
+          const a=n.attrs||{};
+          const link=a.href||a.title;
+          add((file.test(link)&&picture(link))||imageTag(n.outerHtml||'')||attrs.map(k=>picture(a[k])).find(Boolean));
+        }
+      }
+      if(!seen.size&&gallery.test(content)){
+        originals(content).forEach(add);
+        if(!seen.size){
+          const id=url.match(/\/(\d+)\/(\d+)\.htm$/);
+          const path='/'+id[1]+'/'+id[2]+'/';
+          originals(html).filter(img=>img.resource.url.includes(path)).forEach(add);
+        }
+      }
     }
     if(!blocks.length){
       if(/请先登[录陆]|您还没有登[录陆]|只有注册用户才能/.test(html))
         throw host.error('AUTH_REQUIRED','文库8要求登录，请在来源内重新登录');
-      if(/imagecontent|divimage|<img\b|<!--\s*image/i.test(source))
-        throw host.error('PARSE_ERROR','此章有插图，但未识别到受支持的图片地址');
+      if(gallery.test(source)){
+        const tags=source.match(/<img\b[^>]*>/gi)||[];
+        const hostName=decode(source).match(/\/\/([a-z0-9.-]{1,64})\//i)?.[1];
+        const kind=hostName||(/<script\b/i.test(source)?'脚本':'无直链');
+        const ids=url.match(/\/(\d+)\/(\d+)\.htm$/);
+        throw host.error('PARSE_ERROR','插图解析失败 W8-013 · '+ids[1]+'/'+ids[2]+' · '+tags.length+' 图 · '+kind);
+      }
       throw host.error('PARSE_ERROR','该章节没有返回正文或可用插图，请检查原网页');
     }
     return blocks;

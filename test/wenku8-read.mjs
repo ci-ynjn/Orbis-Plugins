@@ -35,6 +35,27 @@ assert.deepEqual(await read('第一段\n第二段'),['第一段','第二段']);
 assert.deepEqual(await read('<img data-src="page.webp">'),['https://www.wenku8.net/novel/0/101/page.webp']);
 await assert.rejects(read('<img src="https://pic.wenku8.com.invalid/1.jpg">'),{code:'PARSE_ERROR'});
 await assert.rejects(read('请先登录',false),{code:'AUTH_REQUIRED'});
+const original=img+'11588.jpg';
+for(const tag of [
+  '<div class="divimage" title="'+original+'"></div>',
+  '<div class="divimage"><img data-echo="'+original+'" src="loading.gif" class="imagecontent"></div>',
+  '<img class="imagecontent" srcset="small.jpg 1x, '+original+' 2x">',
+  '<div class="divimage"><img src="/pictures/0/101/222/11588.jpg"/></div>',
+  '<img src="'+original.replace(':','&#58;')+'">',
+  '<img src="'+original.replace('.com/','.com:443/')+'">',
+  '<div class="divimage"><script>showImg("'+original+'")</script></div>',
+  '<div class="divimage"><a onclick="return openImg(\''+original+'\')"><img src="loading.gif"></a></div>',
+  '<img src="loading.gif" data-cfsrc="'+original+'">',
+  '<img src="loading.gif" _src="'+original+'">',
+  '<div class="divimage"><script>load("'+original.replaceAll('/','\\/')+'")</script></div>'
+])assert.deepEqual(await read(tag),[original]);
+assert.deepEqual(await read('甲<img src="'+img+'1.jpg">乙<div class="divimage" title="'+img+'2.jpg"></div>丙<a href="'+img+'3.jpg"><img src="thumb.jpg"></a>丁'),
+  ['甲',img+'1.jpg','乙',img+'2.jpg','丙',img+'3.jpg','丁']);
+assert.deepEqual(await read('<div class="divimage"><script>load(["'+original+'","'+original+'","'+img+'3.jpg"])</script></div>'),
+  [original,img+'3.jpg']);
+await assert.rejects(read('<img src="https://unlisted.invalid/test.jpg?session=secret">'),
+  e=>e.code==='PARSE_ERROR'&&e.message.includes('W8-013')&&!e.message.includes('secret'));
+await assert.rejects(read('<img src="javascript:alert(1)">'),{code:'PARSE_ERROR'});
 status=403;
 await assert.rejects(read('blocked'),{code:'ACCESS_DENIED'});
-console.log('9 Wenku8 checks passed');
+console.log('Wenku8 reading checks passed');

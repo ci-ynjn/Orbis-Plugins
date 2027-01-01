@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2027-01-01T13:10:58.825Z"
+      "updatedAt": "2027-01-01T13:21:52.011Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -65,7 +65,7 @@
       "id": "local.orbis.novel.lightnovel",
       "name": "轻之国度",
       "mediaType": "novel",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
@@ -87,10 +87,10 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.lightnovel.zip",
-        "sha256": "0f5c2f9eef9964c74d3fdc3a4af2f106e35c019b0871c3b0fe419261cc2a9054",
-        "size": 81414
+        "sha256": "043ef2de91d8085bf4a3d4a7c927cfde6f7fb65c2f05cd04554af2ab42190577",
+        "size": 87747
       },
-      "updatedAt": "2027-01-01T13:10:58.825Z"
+      "updatedAt": "2027-01-01T13:21:52.011Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
@@ -121,7 +121,7 @@
         "sha256": "14f0e5e300eb69e79de84d9d3920b284fe6787f65385fcee43898ab1a74ccff1",
         "size": 73797
       },
-      "updatedAt": "2027-01-01T13:10:58.825Z"
+      "updatedAt": "2027-01-01T13:21:52.011Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
@@ -157,8 +157,8 @@
         "sha256": "e4ac6c06b96698a240adc041ea3a77f8462b313018b8123f3ff700b2f01ea129",
         "size": 89189
       },
-      "updatedAt": "2027-01-01T13:10:58.825Z"
+      "updatedAt": "2027-01-01T13:21:52.011Z"
     }
   ],
-  "updatedAt": "2027-01-01T13:10:58.825Z"
+  "updatedAt": "2027-01-01T13:21:52.011Z"
 }

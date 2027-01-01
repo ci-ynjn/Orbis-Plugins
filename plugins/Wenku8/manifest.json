@@ -1,7 +1,7 @@
 {
   "id": "local.orbis.novel.wenku8",
   "name": "文库8 · 轻小说",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "apiVersion": "0.1",
   "mediaType": "novel",
   "entry": "index.js",

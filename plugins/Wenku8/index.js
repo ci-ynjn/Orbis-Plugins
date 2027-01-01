@@ -85,7 +85,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.1','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -123,7 +123,7 @@ export default function createPlugin(host) {
 
 function originalSource(host) {
   const base='https://www.wenku8.net', api=base+'/modules/article/';
-  const options={lastupdate:'最近更新',allvisit:'人气排行',postdate:'新书上架',anime:'动画化',finished:'已完结'};
+  const options={allvisit:'热门',lastupdate:'最近更新',postdate:'新书上架',anime:'动画化',finished:'已完结'};
   const first=(html,q)=>host.html.first(html,q), select=(html,q)=>host.html.select(html,q);
   const clean=s=>(s||'').replace(/\s+/g,' ').trim();
   const book=id=>base+'/book/'+id+'.htm';
@@ -192,7 +192,7 @@ function originalSource(host) {
     const page=input.page||1, key=clean(input.query), sort=input.filter?.sort?.[0];
     if(/^#([1-9]\d{0,8})$/.test(key)) return {items:[await detail({itemId:key.replace('#','')})],nextPage:null};
     const path=key?'search.php?searchkey='+await host.charset.encodeComponent(key,'gbk'):
-      sort==='finished'?'articlelist.php?fullflag=1':'toplist.php?sort='+(Object.hasOwn(options,sort)?sort:'lastupdate');
+      sort==='finished'?'articlelist.php?fullflag=1':'toplist.php?sort='+(Object.hasOwn(options,sort)?sort:'allvisit');
     const {html,final}=await fetchPage(api+path+'&page='+page);
     const direct=identify(final)||html.match(/\/novel\/\d+\/(\d+)\/index\.htm/i)?.[1];
     if(direct&&(identify(final)||html.includes('小说作者'))) return {items:[await info(direct,html)],nextPage:null};
@@ -365,7 +365,7 @@ function originalSource(host) {
         throw e;
       }
     },
-    async filters(){return {items:{sort:{title:'分类',default:'lastupdate',options}}};},
+    async filters(){return {items:{sort:{title:'分类',default:'allvisit',options}}};},
     latest:catalogue,search:catalogue,detail,
     async chapters({itemId,page=1}){
       const id=check(itemId);

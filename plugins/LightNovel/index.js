@@ -85,7 +85,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.1','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -123,7 +123,7 @@ export default function createPlugin(host) {
 
 function originalSource(host) {
   const site='https://www.lightnovel.fun/', api=site+'api/pc-proxy/api/';
-  const feeds={recent:'最近更新',hot:'热门',lightnovel:'日轻',original:'原创',fanfic:'同人'};
+  const feeds={hot:'热门',recent:'最近更新',lightnovel:'日轻',original:'原创',fanfic:'同人'};
   const fail=(code,message)=>{throw host.error(code,message)};
   function id(x){
     if(!/^[1-9]\d{0,17}$/.test(String(x))) fail('BAD_INPUT','书籍或章节编号无效');
@@ -185,7 +185,7 @@ function originalSource(host) {
     const q=clean(query), pick=filter?.sort?.[0];
     const direct=q.match(/^(?:#|https:\/\/www\.lightnovel\.fun\/book\/)(\d+)(?:[/?#].*)?$/);
     if(direct)return {items:[await detail({itemId:direct[1]})],nextPage:null};
-    const data=q?await post('bff/apk-search-result-v1',{q,page:page-1,pageSize:20,sort:'relevance',filters:{},scope:'',source:'',primary_tag:'',channel_code:'',work_type:'',preset:'',source_type:'',word_count_bucket:'',status_bucket:''}):await feed(Object.keys(feeds).includes(pick)?pick:'recent',page);
+    const data=q?await post('bff/apk-search-result-v1',{q,page:page-1,pageSize:20,sort:'relevance',filters:{},scope:'',source:'',primary_tag:'',channel_code:'',work_type:'',preset:'',source_type:'',word_count_bucket:'',status_bucket:''}):await feed(Object.keys(feeds).includes(pick)?pick:'hot',page);
     const items=rows(data).filter(x=>x?.book_id&&title(x)).map(book);
     return {items,nextPage:items.length&&more(data,page)?page+1:null};
   }
@@ -229,7 +229,7 @@ function originalSource(host) {
     return {kind:'novel',blocks};
   }
   return {latest:catalogue,search:catalogue,detail,chapters,read,
-    async filters(){return {items:{sort:{title:'书库',default:'recent',options:feeds}}}},
+    async filters(){return {items:{sort:{title:'书库',default:'hot',options:feeds}}}},
     async loginUi(){return {webLoginUrl:site,captureWebCookies:true,cookieProbeUrls:[site],tips:'在首页登录后读取登录状态。公开章节可先直接阅读。'}},
     async profile(){const d=await feed('recent',1);return {loggedIn:Number(d.user_context?.logged_in)===1}}
   };

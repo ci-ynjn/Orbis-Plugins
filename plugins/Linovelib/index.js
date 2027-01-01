@@ -85,7 +85,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.1','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -123,7 +123,7 @@ export default function createPlugin(host) {
 
 function originalSource(host){
   const root='https://www.linovelib.com', home=root+'/';
-  const sorts={lastupdate:'最近更新',monthvisit:'月榜',postdate:'新书入库'};
+  const sorts={monthvisit:'热门',lastupdate:'最近更新',postdate:'新书入库'};
   const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
   const fail=(code,msg)=>{throw host.error(code,msg)};
   function valid(id){
@@ -166,7 +166,7 @@ function originalSource(host){
     const q=clean(query),order=filter?.sort?.[0];
     const direct=q.match(/^(?:#|https?:\/\/(?:www|w|m)\.(?:linovelib\.com|bilinovel\.(?:com|net))\/novel\/)([1-9]\d{0,9})(?:\.html|\/catalog|\/\d+(?:_\d+)?\.html)?(?:[?#].*)?$/i);
     if(direct)return {items:[await detail({itemId:direct[1]})],nextPage:null};
-    const sort=Object.keys(sorts).includes(order)?order:'lastupdate';
+    const sort=Object.keys(sorts).includes(order)?order:'monthvisit';
     const path=q?'/S6/?searchkey='+encodeURIComponent(q)+(page>1?'&page='+page:''):'/top/'+sort+'/'+page+'.html';
     const {html,url}=await get(path);
     const single=url.match(/\/novel\/(\d+)\.html/);
@@ -227,7 +227,7 @@ function originalSource(host){
     }
     return {kind:'novel',blocks};
   }
-  return {latest:catalogue,search:catalogue,detail,chapters,read,async filters(){return {items:{sort:{title:'榜单',default:'lastupdate',options:sorts}}}}};
+  return {latest:catalogue,search:catalogue,detail,chapters,read,async filters(){return {items:{sort:{title:'榜单',default:'monthvisit',options:sorts}}}}};
 }
 /* OpenCC 1.1.9 dictionary data, BYVoid and OpenCC contributors.
 https://github.com/BYVoid/OpenCC/tree/ver.1.1.9/data/dictionary

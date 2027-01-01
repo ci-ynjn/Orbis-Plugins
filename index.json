@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2027-01-01T12:17:40.797Z"
+      "updatedAt": "2027-01-01T12:28:16.496Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -65,7 +65,7 @@
       "id": "local.orbis.novel.lightnovel",
       "name": "轻之国度",
       "mediaType": "novel",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
@@ -85,16 +85,16 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.lightnovel.zip",
-        "sha256": "60ac48d84d438dc1aeff62dfbb76add30c6df765adf8f789ba353a3bd2332f76",
-        "size": 67157
+        "sha256": "55f07927206e82720e2e38f7c026afeede6da1fd15ba6b13b706ef6e76418d67",
+        "size": 67151
       },
-      "updatedAt": "2027-01-01T12:17:40.797Z"
+      "updatedAt": "2027-01-01T12:28:16.496Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说 · 书目与试读",
       "mediaType": "novel",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
@@ -115,16 +115,16 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "9e17eccbe11cd3e2b7b62d3d2d90b6ad16b0ae899099c58e5e5fdfb02a80b380",
+        "sha256": "01a7b022e54f56ba97eccd2927c311ecbe69828b66f04974ae578582dbe11fa8",
         "size": 66488
       },
-      "updatedAt": "2027-01-01T12:17:40.797Z"
+      "updatedAt": "2027-01-01T12:28:16.496Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
@@ -148,11 +148,11 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.wenku8.zip",
-        "sha256": "de4a7e4fd8b0a8914d118b39d0433538162c9f48b3cc2f0c055d96337c2c5d36",
-        "size": 75065
+        "sha256": "6eda598351672d6b03d7fd2df7e5ad239815a87fdf2827676030d6ba0a7a432b",
+        "size": 75055
       },
-      "updatedAt": "2027-01-01T12:17:40.797Z"
+      "updatedAt": "2027-01-01T12:28:16.496Z"
     }
   ],
-  "updatedAt": "2027-01-01T12:17:40.797Z"
+  "updatedAt": "2027-01-01T12:28:16.496Z"
 }

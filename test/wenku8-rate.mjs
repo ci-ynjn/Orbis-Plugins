@@ -7,7 +7,7 @@ const host={
   cache:{get:k=>store.get(k),set:(k,v)=>store.set(k,v)},charset:{encodeComponent:encodeURIComponent},
   html:{first:(h,q)=>q==='img[vspace]'?null:{text:'测试',attrs:{href:'55.htm'}},select:()=>[{html:'',attrs:{class:'ccss'}}]},
   request:async({url})=>{
-    if(url.includes('api.bgm.tv'))return {status:200,body:'{"data":[]}'};
+    if(!url.startsWith('https://www.wenku8.net/'))return {status:200,body:'{"data":[]}'};
     hits++;
     if(mode===429)return {status:429,headers:{'retry-after':'53'}};
     if(mode===403)return {status:403,body:'Access denied'};

@@ -4,10 +4,20 @@ export default function createPlugin(host) {
   function fields(x,key){
     return (x.infobox||[]).filter(i=>i.key===key).flatMap(i=>[i.value].flat()).map(v=>norm(v?.v||v));
   }
+  function titles(title){
+    const alt=title.match(/^(.{2,}?)[（(]([^()（）]+)[）)]$/);
+    const names=[title];
+    if(alt&&!/外传|短篇|后传|番外|第.{1,5}卷|续篇|新装|篇章|漫画|文库版|单行本|^\d+$/.test(alt[2])){
+      names.push(alt[1].trim());
+      if(norm(alt[2]).length>=4)names.push(alt[2].trim());
+    }
+    // This series has no Chinese main title in Bangumi, only alternate names.
+    if(names.some(n=>norm(n)==='拼命回避团灭结局没想到却全员病娇化'))
+      names.push('拼死回避全灭结局。队伍的精神出了问题。');
+    return [...new Set(names)];
+  }
   function match(rows,title,author){
-    const names=[norm(title)];
-    const alt=title.match(/^(.{2,})[（(]([^()（）]+)[）)]$/);
-    if(alt&&!/外传|短篇|后传|番外|第.{1,5}卷|续篇|新装|篇章/.test(alt[2]))names.push(norm(alt[1]));
+    const names=titles(title).map(norm);
     for(const name of names){
       if(!name)continue;
       const hits=rows.filter(x=>x.type===1&&x.platform==='小说'&&
@@ -27,36 +37,42 @@ export default function createPlugin(host) {
     return null;
   }
   let pauseUntil=0;
-  async function rate(item,allow){
+  async function rate(item,allow,detail=false){
+    const notice=reason=>detail?{...item,description:('Bangumi · '+reason+'\n\n'+(item.description||'')).slice(0,6000)}:item;
     try{
-      const key='bgm2_'+item.id, title=item.title.trim(),author=item.authors?.[0];
+      const key='bgm22_'+item.id, title=item.title.trim(),author=item.authors?.[0];
       if(!title||title.length>180)return item;
       let entry;
       try{entry=JSON.parse(await host.storage.get(key))}catch{}
       let rating=entry?.title===title?entry.rating:undefined;
       if(author&&entry?.author!==author)rating=undefined;
       if(rating===undefined){
-        if(!allow||Date.now()<pauseUntil)return item;
-        const keyword=title.replace(/^(.{2,})[（(][^()（）]+[）)]$/,'$1').trim();
-        const fetchScore=async()=>{
+        if(!allow)return item;
+        if(Date.now()<pauseUntil&&!detail)return item;
+        const options=titles(title);
+        const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisWenku8/0.2.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.2.2','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
           if(!Array.isArray(rows))throw Error('invalid response');
           return match(rows,title,author);
         };
-        const result=fetchScore();
-        rating=typeof host.sleep==='function'?await Promise.race([result,host.sleep(2600).then(()=>undefined)]):await result;
+        const result=(async()=>{
+          const first=await fetchScore(options[options.length-1]);
+          if(first||options.length<3)return first;
+          return fetchScore(options[1]);
+        })();
+        rating=typeof host.sleep==='function'?await Promise.race([result,host.sleep(detail?6500:2600).then(()=>undefined)]):await result;
         if(rating===undefined)throw Error('timeout');
         try{await host.storage.set(key,JSON.stringify({title,author,rating}),{ttlMs:rating?21600000:900000})}catch{}
       }
-      if(!rating)return item;
+      if(!rating)return notice('未匹配到评分');
       const line='★ '+rating.value.toFixed(1)+'/10 · '+rating.voteCount+' 人评分 · Bangumi'+
         (rating.voteCount<20?'（样本较少）':'');
       return {...item,rating,description:(line+(item.description?'\n\n'+item.description:'')).slice(0,6000)};
-    }catch{pauseUntil=Date.now()+60000;return item}
+    }catch{pauseUntil=Date.now()+60000;return notice('评分查询失败')}
   }
   const list=fn=>async input=>{
     const page=await fn(input);
@@ -64,7 +80,7 @@ export default function createPlugin(host) {
     return {...page,items};
   };
   return {...source,latest:list(source.latest),search:list(source.search),
-    async detail(input){return rate(await source.detail(input),true)}};
+    async detail(input){return rate(await source.detail(input),true,true)}};
 }
 
 function originalSource(host) {

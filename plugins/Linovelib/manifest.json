@@ -1,5 +1,29 @@
 {
-"id":"local.orbis.novel.linovelib","name":"哔哩轻小说 · 书目与试读","version":"0.1.1","apiVersion":"0.1","mediaType":"novel","entry":"index.js","languages":["zh-CN"],"author":"Personal","license":"MIT",
-"description":"最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
-"features":["browse","filters"],"permissions":{"network":{"origins":["https://www.linovelib.com","https://img3.readpai.com","https://w.linovelib.com","https://www.bilinovel.net"]}}
+  "id": "local.orbis.novel.linovelib",
+  "name": "哔哩轻小说 · 书目与试读",
+  "version": "0.2.1",
+  "apiVersion": "0.1",
+  "mediaType": "novel",
+  "entry": "index.js",
+  "languages": [
+    "zh-CN"
+  ],
+  "author": "Personal",
+  "license": "MIT",
+  "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+  "features": [
+    "browse",
+    "filters"
+  ],
+  "permissions": {
+    "network": {
+      "origins": [
+        "https://www.linovelib.com",
+        "https://img3.readpai.com",
+        "https://w.linovelib.com",
+        "https://www.bilinovel.net",
+        "https://api.bgm.tv"
+      ]
+    }
+  }
 }

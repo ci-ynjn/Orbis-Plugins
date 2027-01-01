@@ -1,4 +1,73 @@
 export default function createPlugin(host) {
+  const source=originalSource(host);
+  const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
+  function fields(x,key){
+    return (x.infobox||[]).filter(i=>i.key===key).flatMap(i=>[i.value].flat()).map(v=>norm(v?.v||v));
+  }
+  function match(rows,title,author){
+    const names=[norm(title)];
+    const alt=title.match(/^(.{2,})[（(]([^()（）]+)[）)]$/);
+    if(alt&&!/外传|短篇|后传|番外|第.{1,5}卷|续篇|新装|篇章/.test(alt[2]))names.push(norm(alt[1]));
+    for(const name of names){
+      if(!name)continue;
+      const hits=rows.filter(x=>x.type===1&&x.platform==='小说'&&
+        [norm(x.name_cn),norm(x.name),...fields(x,'别名')].includes(name));
+      if(!hits.length)continue;
+      const byAuthor=author?hits.filter(x=>fields(x,'作者').includes(norm(author))):[];
+      const pool=byAuthor.length?byAuthor:hits;
+      const series=pool.filter(x=>x.series===true);
+      const x=series.length===1?series[0]:pool.length===1?pool[0]:null;
+      if(!x||(!byAuthor.length&&new Set(hits.flatMap(v=>fields(v,'作者'))).size>1))return null;
+      if(!x.series&&/[(（]\d+[)）]|第.{1,4}卷/.test(x.name))return null;
+      const r=x.rating;
+      if(!(Number.isFinite(r?.score)&&r.score>0&&r.score<=10&&Number.isInteger(r.total)&&r.total>0))return null;
+      return {value:r.score,scale:10,voteCount:r.total,source:'Bangumi',
+        ...(Number.isInteger(r.rank)&&r.rank>0?{rank:r.rank}:{})};
+    }
+    return null;
+  }
+  let pauseUntil=0;
+  async function rate(item,allow){
+    try{
+      const key='bgm2_'+item.id, title=item.title.trim(),author=item.authors?.[0];
+      if(!title||title.length>180)return item;
+      let entry;
+      try{entry=JSON.parse(await host.storage.get(key))}catch{}
+      let rating=entry?.title===title?entry.rating:undefined;
+      if(author&&entry?.author!==author)rating=undefined;
+      if(rating===undefined){
+        if(!allow||Date.now()<pauseUntil)return item;
+        const keyword=title.replace(/^(.{2,})[（(][^()（）]+[）)]$/,'$1').trim();
+        const fetchScore=async()=>{
+          const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
+            method:'POST',headers:{'User-Agent':'Personal/OrbisWenku8/0.2.0','Content-Type':'application/json',Accept:'application/json'},
+            body:JSON.stringify({keyword,filter:{type:[1]}})});
+          if(res.status!==200)throw Error('ratings offline');
+          const rows=JSON.parse(res.body).data;
+          if(!Array.isArray(rows))throw Error('invalid response');
+          return match(rows,title,author);
+        };
+        const result=fetchScore();
+        rating=typeof host.sleep==='function'?await Promise.race([result,host.sleep(2600).then(()=>undefined)]):await result;
+        if(rating===undefined)throw Error('timeout');
+        try{await host.storage.set(key,JSON.stringify({title,author,rating}),{ttlMs:rating?21600000:900000})}catch{}
+      }
+      if(!rating)return item;
+      const line='★ '+rating.value.toFixed(1)+'/10 · '+rating.voteCount+' 人评分 · Bangumi'+
+        (rating.voteCount<20?'（样本较少）':'');
+      return {...item,rating,description:(line+(item.description?'\n\n'+item.description:'')).slice(0,6000)};
+    }catch{pauseUntil=Date.now()+60000;return item}
+  }
+  const list=fn=>async input=>{
+    const page=await fn(input);
+    const items=await Promise.all(page.items.map((v,i)=>rate(v,i<3)));
+    return {...page,items};
+  };
+  return {...source,latest:list(source.latest),search:list(source.search),
+    async detail(input){return rate(await source.detail(input),true)}};
+}
+
+function originalSource(host) {
   const base='https://www.wenku8.net', api=base+'/modules/article/';
   const options={lastupdate:'最近更新',allvisit:'人气排行',postdate:'新书上架',anime:'动画化',finished:'已完结'};
   const first=(html,q)=>host.html.first(html,q), select=(html,q)=>host.html.select(html,q);

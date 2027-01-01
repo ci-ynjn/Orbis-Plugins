@@ -86,7 +86,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.4.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.4.1','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -346,6 +346,121 @@ function originalSource(host,kingdomRating) {
     if(!items.length)fail('NOT_FOUND','本卷暂无公开章节');
     return {items,nextPage:more(d,part)?page+1:another?(index+1)*1000+1:null};
   }
+  // Keep large chapter bytes in Orbis' volatile native cache, outside the JS heap.
+  // Index </p> boundaries on the JSON wire representation before decoding one part.
+  async function readLarge(book,chapter,part,total){
+    const cache=host.cache;
+    if(!cache?.readSlice||!cache?.size)fail('HTTP_ERROR','当前 Orbis 不支持分块读取，请更新客户端或在原站阅读');
+    const key='lk41raw_'+book+'_'+chapter, idx=key+'_map', ttl=900000;
+    const slice=async(start,end,encoding='utf8')=>{
+      const s=await cache.readSlice(key,start,end-start,encoding);
+      if(s==null)fail('HTTP_ERROR','章节临时缓存已释放，请重新打开');
+      return s;
+    };
+    let map=null,keep=false;
+    try{
+      try{map=JSON.parse(await cache.get(idx))}catch{}
+      if(map&&await cache.size(key)===map.size)keep=true;
+      else{
+        map=null;
+        await cache.remove(idx);
+        const r=await host.request({
+          url:api+'new-content-read/get-chapter-detail',method:'POST',
+          headers:{Referer:site,'Content-Type':'application/json; charset=UTF-8',Accept:'application/json'},
+          body:JSON.stringify({book_id:book,chapter_id:chapter,with_render_preview:0,with_reader_metadata:0,security_key:await session()}),
+          responseCacheKey:key,responseCacheTtlMs:ttl,
+          ...(host.runtime?.unrestricted?{maxBytes:16777216}:{})
+        });
+        if(r.status===429)fail('RATE_LIMITED','轻之国度访问频繁，请稍后重试');
+        if(r.status===401||r.status===403)fail('ACCESS_DENIED','请在原站检查阅读权限');
+        if(r.status!==200)fail('HTTP_ERROR','轻之国度阅读接口返回 '+r.status);
+        const size=await cache.size(key);
+        if(!size)fail('HTTP_ERROR','未能暂存合辑，请检查 Orbis 版本');
+        // Shift cache boundaries past UTF-8 continuation bytes.
+        async function edge(n){
+          if(n<=0)return 0;
+          if(n>=size)return size;
+          const bytes=await slice(n,Math.min(n+4,size),'hex');
+          let i=0;
+          while(i<bytes.length&&/^([89ab])$/i.test(bytes[i]))i+=2;
+          return n+i/2;
+        }
+        const head=await slice(0,await edge(32768));
+        const tail=await slice(await edge(size-32768),size);
+        const start=head.indexOf('"body_snapshot":'),stop=tail.lastIndexOf(',"legacy_resources":');
+        let obj;
+        try{
+          obj=JSON.parse(start>=0&&stop>=0?head.slice(0,start)+'"body_snapshot":null'+tail.slice(stop):head);
+        }catch{fail('PARSE_ERROR','无法确认合辑信息，请在原站查看')}
+        const d=obj?.data;
+        if(Number(obj?.code)!==0||!d||Number(d.locked)!==0)fail('ACCESS_DENIED','本章受限，请在轻之国度查看权限');
+        if(String(d.chapter_id)!==chapter||String(d.book_id)!==book)fail('PARSE_ERROR','章节编号不匹配');
+        if(d.access_type!=='public'||Number(d.coin_price)!==0)fail('ACCESS_DENIED','非公开合辑请在原站阅读');
+        const chunks=[];
+        let pos=0,carry='',inside=false,count=0,done=false;
+        const token='"body_html":"',finish='","char_count":';
+        while(pos<size&&!done){
+          const end=await edge(pos+262144);
+          const text=carry+await slice(pos,end);
+          const usable=end===size?text.length:text.length-32;
+          let from=0;
+          if(!inside){
+            const k=text.indexOf(token);
+            if(k>=0&&k<usable){inside=true;from=k+token.length}
+          }
+          if(inside){
+            let to=text.indexOf(finish,from);
+            if(to>=0&&to<usable)done=true;
+            else to=Math.max(from,usable);
+            // Carry up to three more characters if the chunk splits a closing tag.
+            if(!done)for(let n=3;n>0;n--){
+              if(text.slice(to-n,to)==='</p>'.slice(0,n)){to-=n;break}
+            }
+            const prev=count;
+            let j=from;
+            while((j=text.indexOf('</p>',j))>=0&&j+4<=to){count++;j+=4}
+            chunks.push({pos,end,prefix:carry,from,to,prev,count});
+            carry=text.slice(to);
+          }else carry=text.slice(usable);
+          pos=end;
+        }
+        if(!done||count<total)fail('PARSE_ERROR','合辑正文不完整，请在原站阅读');
+        map={size,count,chunks};
+        try{await cache.set(idx,JSON.stringify(map),{ttlMs:ttl});keep=true}catch{}
+      }
+      const first=Math.floor(map.count*(part-1)/total),last=Math.floor(map.count*part/total);
+      let wire='';
+      for(const c of map.chunks){
+        if(c.count<first||c.prev>=last&&part!==total)continue;
+        const text=c.prefix+await slice(c.pos,c.end);
+        const cut=n=>{
+          let j=c.from;
+          for(let i=c.prev;i<n;i++)j=text.indexOf('</p>',j)+4;
+          return j;
+        };
+        const lo=first&&c.prev<first?cut(first):c.from;
+        const hi=part!==total&&c.count>=last?cut(last):c.to;
+        wire+=text.slice(lo,hi);
+      }
+      try{return JSON.parse('"'+wire+'"')}catch{fail('PARSE_ERROR','合辑分段读取失败，请刷新目录')}
+    }finally{
+      if(!keep)try{await cache.remove(key);await cache.remove(idx)}catch{}
+    }
+  }
+  async function render(html,url){
+    const blocks=[];
+    for(let pos=0;pos<html.length;){
+      let end=html.length;
+      if(end-pos>24000){
+        const p=html.indexOf('</p>',pos+24000);
+        if(p>=0)end=p+4;
+      }
+      const batch=await host.html.blocks('<div id="story">'+html.slice(pos,end)+'</div>','#story',{baseUrl:url,referer:site,removeSelectors:['script','style','iframe']});
+      for(const b of batch)if(b.type==='paragraph'||imageOK(b.resource?.url))blocks.push(b);
+      pos=end;
+    }
+    return blocks;
+  }
   function sections(data,total){
     if(total===1)return [data];
     // Keep paragraph and image boundaries intact. No substring-based truncation.
@@ -369,9 +484,20 @@ function originalSource(host,kingdomRating) {
     const book_id=id(itemId),chapter_id=m[1],part=Number(m[2]||1),total=Number(m[3]||1);
     if(part>total||total>20)fail('BAD_INPUT','分段编号无效');
     const url=site+'reader/'+book_id+'/'+chapter_id;
-    const key='lk32_'+book_id+'_'+chapter_id+'_'+total+'_';
+    const key='lk41_'+book_id+'_'+chapter_id+'_'+total+'_';
     let data;
-    if(total>1)try{data=JSON.parse(await host.cache.get(key+part))}catch{}
+    const huge=total>=5||(book_id==='1013'&&chapter_id==='314001');
+    if(huge&&total===1)fail('BAD_INPUT','请刷新本书目录，从合辑第 1 段开始阅读');
+    if(huge){
+      let html;
+
+      try{html=await readLarge(book_id,chapter_id,part,total)}catch(e){
+        if(/大小限制|响应体超出|太大|maxBytes|too.large|size.limit|RESPONSE_TOO_LARGE/i.test(String(e?.code)+' '+String(e?.message||e)))
+          fail('HTTP_ERROR',host.runtime?.unrestricted?'合辑超出响应限制，请在原站阅读':'超长合辑需要单独信任轻之国度，或在原站阅读');
+        throw e;
+      }
+      data={html,text:''};
+    }else if(total>1)try{data=JSON.parse(await host.cache.get(key+part))}catch{}
     if(!data){
       let d;
       try{
@@ -394,7 +520,7 @@ function originalSource(host,kingdomRating) {
       }
     }
     let blocks=[];
-    if(data.html)blocks=(await host.html.blocks('<div id="story">'+data.html+'</div>','#story',{baseUrl:url,referer:site,removeSelectors:['script','style','iframe']})).filter(b=>b.type==='paragraph'||imageOK(b.resource?.url));
+    if(data.html)blocks=huge?await render(data.html,url):(await host.html.blocks('<div id="story">'+data.html+'</div>','#story',{baseUrl:url,referer:site,removeSelectors:['script','style','iframe']})).filter(b=>b.type==='paragraph'||imageOK(b.resource?.url));
     if(!blocks.length)blocks=data.text.split(/\r?\n/).map(clean).filter(Boolean).map(text=>({type:'paragraph',text}));
     if(!blocks.length)fail('PARSE_ERROR','正文为空，请检查阅读权限或插图来源');
     return {kind:'novel',blocks};

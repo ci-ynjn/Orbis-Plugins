@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2026-12-31T07:31:53.221Z"
+      "updatedAt": "2027-01-01T11:59:54.421Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -65,10 +65,10 @@
       "id": "local.orbis.novel.lightnovel",
       "name": "轻之国度",
       "mediaType": "novel",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
+      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -78,25 +78,26 @@
           "origins": [
             "https://www.lightnovel.fun",
             "https://api.lightnovel.fun",
-            "https://res.lightnovel.fun"
+            "https://res.lightnovel.fun",
+            "https://api.bgm.tv"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.lightnovel.zip",
-        "sha256": "b06a1ceb45eb9aadab8476a970d26de5685c489bfa1812519ad543e4536acaf4",
-        "size": 8002
+        "sha256": "503a886ab7110f84c9ffc311bd5836e239d572cb71f6310825f7e1e4fbbdb440",
+        "size": 11874
       },
-      "updatedAt": "2026-12-30T16:23:55.549Z"
+      "updatedAt": "2027-01-01T11:59:54.421Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说 · 书目与试读",
       "mediaType": "novel",
-      "version": "0.1.1",
+      "version": "0.2.1",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -107,25 +108,26 @@
             "https://www.linovelib.com",
             "https://img3.readpai.com",
             "https://w.linovelib.com",
-            "https://www.bilinovel.net"
+            "https://www.bilinovel.net",
+            "https://api.bgm.tv"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "3016c8fe2c624be0e41e943ee07c4d1faf191149fcbb40d41e4c6779b3c65f66",
-        "size": 7482
+        "sha256": "1ddfb0ea1785336f98a6da1134c3df803a27ee0b5fb6e1c9ae10fbef9c2fddb5",
+        "size": 11364
       },
-      "updatedAt": "2026-12-31T07:31:53.221Z"
+      "updatedAt": "2027-01-01T11:59:54.421Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -139,17 +141,18 @@
             "https://pic.777743.xyz",
             "https://img.wenku8.com",
             "https://img.wenku8.net",
-            "https://dl.wenku8.com"
+            "https://dl.wenku8.com",
+            "https://api.bgm.tv"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.wenku8.zip",
-        "sha256": "ab508869889d58ead4f8630ca80e3ab98dc528dc0f0f6a38d2aa15bf3b2dccac",
-        "size": 16034
+        "sha256": "f55500aed1cd83997717ad17eac070ec7c90ba06cc840882140d5b25d2360182",
+        "size": 19940
       },
-      "updatedAt": "2026-12-31T07:31:53.221Z"
+      "updatedAt": "2027-01-01T11:59:54.421Z"
     }
   ],
-  "updatedAt": "2026-12-31T07:31:53.221Z"
+  "updatedAt": "2027-01-01T11:59:54.421Z"
 }

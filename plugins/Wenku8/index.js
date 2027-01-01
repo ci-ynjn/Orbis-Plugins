@@ -85,7 +85,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.1','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.3.2','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -144,12 +144,43 @@ function originalSource(host) {
   function loggedIn(html){
     return /<a\b[^>]*\bhref\s*=\s*["']?(?:https?:\/\/www\.wenku8\.net)?\/?logout\.php\b|>\s*(?:退出登录|安全退出|退出登陆|登出账号)\s*</i.test(html);
   }
+  // Cache only parsed metadata, never chapter text, cookies or error pages.
+  const pending=new Map();
+  async function remember(key,value,ttlMs){
+    try{await host.cache.set(key,JSON.stringify(value),{ttlMs})}catch{}
+    return value;
+  }
+  async function memo(key,ttlMs,load){
+    if(pending.has(key))return pending.get(key);
+    const work=(async()=>{
+      try{
+        const saved=await host.cache.get(key);
+        if(saved)return JSON.parse(saved);
+      }catch{}
+      return remember(key,await load(),ttlMs);
+    })();
+    pending.set(key,work);
+    try{return await work}finally{pending.delete(key)}
+  }
+  let searchUntil=0;
+  function searchError(ms){
+    return host.error('HTTP_ERROR','文库8 限制了关键词搜索，约 '+Math.ceil(ms/1000)+' 秒后再搜。仍可从书架或热门打开书籍。');
+  }
   async function fetchPage(url){
+    const searching=url.startsWith(api+'search.php?');
+    if(searching){
+      try{searchUntil=Math.max(searchUntil,Number(await host.cache.get('w32_search_until'))||0)}catch{}
+      if(searchUntil>Date.now())throw searchError(searchUntil-Date.now());
+    }
     const r=await host.request({url,charset:'gbk',headers:{Referer:base+'/'}});
     const html=r.body||'', final=r.url||url;
     const part=html.slice(0,32000);
-    if(r.status===429||/两次搜索的间隔|搜索间隔时间|请不要频繁搜索/.test(part))
-      throw host.error('RATE_LIMITED','文库8 限制访问频率，请稍后再试');
+    if(r.status===429){
+      const raw=String(r.headers?.['retry-after']??r.headers?.['Retry-After']??'').trim();
+      const wait=/^\d+$/.test(raw)?Number(raw)*1000:Date.parse(raw)-Date.now();
+      const ms=Number.isFinite(wait)&&wait>0?wait:undefined;
+      throw host.error('RATE_LIMITED','文库8 返回 429，'+(ms?'请在 '+Math.ceil(ms/1000)+' 秒后重试':'暂未提供恢复时间'),ms?{retryAfterMs:ms}:{});
+    }
     // A block page can itself embed Cloudflare's background JS.
     if(/data-translate=["']block_headline|<h1[^>]*>\s*Sorry, you have been blocked|<title>\s*Access denied\s*\|/i.test(part))
       throw host.error('ACCESS_DENIED','文库8 已拦截本次请求，没有可完成的验证。请用 Safari 检查文库8登录页。');
@@ -170,6 +201,17 @@ function originalSource(host) {
     if(r.status===404) throw host.error('NOT_FOUND','页面不存在');
     if(r.status<200||r.status>=300) throw host.error('HTTP_ERROR','文库8 请求失败 '+r.status);
     if(!html.trim()) throw host.error('PARSE_ERROR','文库8 返回了空页面，请检查网站能否打开');
+    if(searching&&!content&&!identify(final)){
+      const visible=clean(part.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' '));
+      const limit=visible.match(/(?:两次搜索的?间隔|搜索间隔时间|请不要频繁搜索|搜索过于频繁|距离上次搜索).{0,70}/);
+      if(limit){
+        const seconds=Number(limit[0].match(/(\d+)\s*秒/)?.[1]);
+        const ms=(seconds||30)*1000;
+        searchUntil=Date.now()+ms;
+        await remember('w32_search_until',searchUntil,Math.min(ms,3600000));
+        throw searchError(ms);
+      }
+    }
     return {html,final};
   }
   async function info(id,html){
@@ -186,30 +228,33 @@ function originalSource(host) {
   }
   async function detail({itemId}){
     const id=check(itemId);
-    return info(id,(await fetchPage(book(id))).html);
+    return memo('w32_book_'+id,300000,async()=>info(id,(await fetchPage(book(id))).html));
   }
   async function catalogue(input){
     const page=input.page||1, key=clean(input.query), sort=input.filter?.sort?.[0];
     if(/^#([1-9]\d{0,8})$/.test(key)) return {items:[await detail({itemId:key.replace('#','')})],nextPage:null};
-    const path=key?'search.php?searchkey='+await host.charset.encodeComponent(key,'gbk'):
-      sort==='finished'?'articlelist.php?fullflag=1':'toplist.php?sort='+(Object.hasOwn(options,sort)?sort:'allvisit');
-    const {html,final}=await fetchPage(api+path+'&page='+page);
-    const direct=identify(final)||html.match(/\/novel\/\d+\/(\d+)\/index\.htm/i)?.[1];
-    if(direct&&(identify(final)||html.includes('小说作者'))) return {items:[await info(direct,html)],nextPage:null};
-    const results=new Map(), pictures=new Map();
-    for(const a of await select(html,'a[href]')){
-      const id=identify(a.attrs.href);
-      if(!id) continue;
-      if(/<img/i.test(a.html)) pictures.set(id,(await first(a.html,'img'))?.attrs.src);
-      const title=clean(a.attrs.title||a.text);
-      if(!title||/^(推荐本书|我要阅读|加入书架|点击阅读|查看详情)$/.test(title)||results.has(id)) continue;
-      results.set(id,{id,title,url:book(id)});
-    }
-    const items=Array.from(results.values(),v=>({...v,...cover(pictures.get(v.id))}));
-    if(!items.length&&!/没有找到|未找到|没有符合|没有搜索到|未搜索到|没有相关|无相关|没有查到/.test(html))
-      throw host.error('PARSE_ERROR','未识别到书目，请检查文库8登录状态或网页提示');
-    const next=(await select(html,'a[href]')).some(a=>Number(a.attrs.href.match(/[?&]page=(\d+)/)?.[1])===page+1);
-    return {items,nextPage:next&&items.length?page+1:null};
+    const cacheKey='w32_list_'+page+'_'+(key?'q_'+encodeURIComponent(key):'s_'+(sort||'allvisit'));
+    return memo(cacheKey,60000,async()=>{
+      const path=key?'search.php?searchkey='+await host.charset.encodeComponent(key,'gbk'):
+        sort==='finished'?'articlelist.php?fullflag=1':'toplist.php?sort='+(Object.hasOwn(options,sort)?sort:'allvisit');
+      const {html,final}=await fetchPage(api+path+'&page='+page);
+      const direct=identify(final)||html.match(/\/novel\/\d+\/(\d+)\/index\.htm/i)?.[1];
+      if(direct&&(identify(final)||html.includes('小说作者'))) return {items:[await remember('w32_book_'+direct,await info(direct,html),300000)],nextPage:null};
+      const results=new Map(), pictures=new Map();
+      for(const a of await select(html,'a[href]')){
+        const id=identify(a.attrs.href);
+        if(!id) continue;
+        if(/<img/i.test(a.html)) pictures.set(id,(await first(a.html,'img'))?.attrs.src);
+        const title=clean(a.attrs.title||a.text);
+        if(!title||/^(推荐本书|我要阅读|加入书架|点击阅读|查看详情)$/.test(title)||results.has(id)) continue;
+        results.set(id,{id,title,url:book(id)});
+      }
+      const items=Array.from(results.values(),v=>({...v,...cover(pictures.get(v.id))}));
+      if(!items.length&&!/没有找到|未找到|没有符合|没有搜索到|未搜索到|没有相关|无相关|没有查到/.test(html))
+        throw host.error('PARSE_ERROR','未识别到书目，请检查文库8登录状态或网页提示');
+      const next=(await select(html,'a[href]')).some(a=>Number(a.attrs.href.match(/[?&]page=(\d+)/)?.[1])===page+1);
+      return {items,nextPage:next&&items.length?page+1:null};
+    });
   }
   // Keep the chapter as the Referer. Only emit images from the declared origins.
   async function chapterBlocks(html,url){
@@ -369,20 +414,23 @@ function originalSource(host) {
     latest:catalogue,search:catalogue,detail,
     async chapters({itemId,page=1}){
       const id=check(itemId);
-      const {html}=await fetchPage(folder(id)+'index.htm');
-      const all=[],seen=new Set();
-      let volume='';
-      for(const cell of await select(html,'td')){
-        if(/\bvcss\b/i.test(cell.attrs.class||'')){volume=clean(cell.text);continue;}
-        if(!/\bccss\b/i.test(cell.attrs.class||'')) continue;
-        const a=await first(cell.html,'a[href]');
-        const cid=a?.attrs.href.match(/(?:^|\/)(\d+)\.htm(?:[?#]|$)/i)?.[1];
-        if(!cid||seen.has(cid)||!clean(a.text)) continue;
-        seen.add(cid);
-        all.push({id:cid,title:clean(a.text),...(volume?{group:volume}:{})});
-      }
-      if(!all.length) throw host.error('PARSE_ERROR','目录为空，请确认登录状态和作品可用性');
-      return {items:all.slice((page-1)*200,page*200),nextPage:all.length>page*200?page+1:null};
+      const chapters=await memo('w32_toc_'+id,120000,async()=>{
+        const {html}=await fetchPage(folder(id)+'index.htm');
+        const all=[],seen=new Set();
+        let volume='';
+        for(const cell of await select(html,'td')){
+          if(/\bvcss\b/i.test(cell.attrs.class||'')){volume=clean(cell.text);continue;}
+          if(!/\bccss\b/i.test(cell.attrs.class||'')) continue;
+          const a=await first(cell.html,'a[href]');
+          const cid=a?.attrs.href.match(/(?:^|\/)(\d+)\.htm(?:[?#]|$)/i)?.[1];
+          if(!cid||seen.has(cid)||!clean(a.text)) continue;
+          seen.add(cid);
+          all.push({id:cid,title:clean(a.text),...(volume?{group:volume}:{})});
+        }
+        if(!all.length) throw host.error('PARSE_ERROR','目录为空，请确认登录状态和作品可用性');
+        return all;
+      });
+      return {items:chapters.slice((page-1)*200,page*200),nextPage:chapters.length>page*200?page+1:null};
     },
     async read({itemId,chapterId}){
       const url=folder(check(itemId))+check(chapterId)+'.htm';

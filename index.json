@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2027-01-01T13:02:26.145Z"
+      "updatedAt": "2027-01-01T13:10:58.825Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -65,10 +65,10 @@
       "id": "local.orbis.novel.lightnovel",
       "name": "轻之国度",
       "mediaType": "novel",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
+      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -79,25 +79,27 @@
             "https://www.lightnovel.fun",
             "https://api.lightnovel.fun",
             "https://res.lightnovel.fun",
-            "https://api.bgm.tv"
+            "https://api.bgm.tv",
+            "https://www.linovelib.com",
+            "https://www.bilinovel.net"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.lightnovel.zip",
-        "sha256": "5927917510bfa7807c590b3f2f8a506ab2ca321b1d1ec452fb3c357f7721d7dc",
-        "size": 69582
+        "sha256": "0f5c2f9eef9964c74d3fdc3a4af2f106e35c019b0871c3b0fe419261cc2a9054",
+        "size": 81414
       },
-      "updatedAt": "2027-01-01T13:02:26.145Z"
+      "updatedAt": "2027-01-01T13:10:58.825Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说 · 书目与试读",
       "mediaType": "novel",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -109,25 +111,26 @@
             "https://img3.readpai.com",
             "https://w.linovelib.com",
             "https://www.bilinovel.net",
-            "https://api.bgm.tv"
+            "https://api.bgm.tv",
+            "https://www.lightnovel.fun"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "01a7b022e54f56ba97eccd2927c311ecbe69828b66f04974ae578582dbe11fa8",
-        "size": 66488
+        "sha256": "14f0e5e300eb69e79de84d9d3920b284fe6787f65385fcee43898ab1a74ccff1",
+        "size": 73797
       },
-      "updatedAt": "2027-01-01T13:02:26.145Z"
+      "updatedAt": "2027-01-01T13:10:58.825Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "Bangumi 小说评分 · 查询时向 api.bgm.tv 提交书名。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -142,17 +145,20 @@
             "https://img.wenku8.com",
             "https://img.wenku8.net",
             "https://dl.wenku8.com",
-            "https://api.bgm.tv"
+            "https://api.bgm.tv",
+            "https://www.lightnovel.fun",
+            "https://www.linovelib.com",
+            "https://www.bilinovel.net"
           ]
         }
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.wenku8.zip",
-        "sha256": "ff9e89735bb3bc28afcfbbc93c32a69c02fb2aba5c55abeb348d1a280413d904",
-        "size": 77361
+        "sha256": "e4ac6c06b96698a240adc041ea3a77f8462b313018b8123f3ff700b2f01ea129",
+        "size": 89189
       },
-      "updatedAt": "2027-01-01T13:02:26.145Z"
+      "updatedAt": "2027-01-01T13:10:58.825Z"
     }
   ],
-  "updatedAt": "2027-01-01T13:02:26.145Z"
+  "updatedAt": "2027-01-01T13:10:58.825Z"
 }

@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2027-01-01T13:21:52.011Z"
+      "updatedAt": "2027-01-01T13:42:00.058Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -65,10 +65,10 @@
       "id": "local.orbis.novel.lightnovel",
       "name": "轻之国度",
       "mediaType": "novel",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
+      "description": "作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。新版书库 · 按书名、#书号或书籍链接搜索，按卷阅读。优先使用游客模式。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -87,19 +87,19 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.lightnovel.zip",
-        "sha256": "043ef2de91d8085bf4a3d4a7c927cfde6f7fb65c2f05cd04554af2ab42190577",
-        "size": 87747
+        "sha256": "b6cdc3bf98bb616241968f60d057fcdf614745179e45e4b8356ab320dbca2fe8",
+        "size": 89880
       },
-      "updatedAt": "2027-01-01T13:21:52.011Z"
+      "updatedAt": "2027-01-01T13:42:00.058Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说 · 书目与试读",
       "mediaType": "novel",
-      "version": "0.4.0",
+      "version": "0.4.2",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+      "description": "作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -118,19 +118,19 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "14f0e5e300eb69e79de84d9d3920b284fe6787f65385fcee43898ab1a74ccff1",
-        "size": 73797
+        "sha256": "b4d844b60fdb3a2c28354441c4fe00ca9e125b8c24f460802ce024f604836667",
+        "size": 75954
       },
-      "updatedAt": "2027-01-01T13:21:52.011Z"
+      "updatedAt": "2027-01-01T13:42:00.058Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
       "name": "文库8 · 轻小说",
       "mediaType": "novel",
-      "version": "0.4.0",
+      "version": "0.4.2",
       "apiVersion": "0.1",
       "author": "Personal",
-      "description": "多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+      "description": "作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
       "license": "MIT",
       "languages": [
         "zh-CN"
@@ -154,11 +154,11 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.wenku8.zip",
-        "sha256": "e4ac6c06b96698a240adc041ea3a77f8462b313018b8123f3ff700b2f01ea129",
-        "size": 89189
+        "sha256": "ed619e90e0cb671e482cbe479d8c3642dd6d0956270ec490766e15525c99bf2b",
+        "size": 91346
       },
-      "updatedAt": "2027-01-01T13:21:52.011Z"
+      "updatedAt": "2027-01-01T13:42:00.058Z"
     }
   ],
-  "updatedAt": "2027-01-01T13:21:52.011Z"
+  "updatedAt": "2027-01-01T13:42:00.058Z"
 }

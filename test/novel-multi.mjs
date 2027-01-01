@@ -7,7 +7,7 @@ for(const dir of ['Wenku8','LightNovel','Linovelib']){
   const manifest=JSON.parse(fs.readFileSync(new URL('../plugins/'+dir+'/manifest.json',import.meta.url)));
   for(const mode of ['rated','pending','offline','mismatch']){
     const values=new Map();
-    const book={book_id:itemId,title,author_name:author,summary:'简介',rating_score_10:mode==='rated'?8.8:0,rating_count:mode==='rated'?51:3,rating_displayable:mode==='rated'?1:0,rating_status:mode==='rated'?'visible':'insufficient_rating_count'};
+    const book={tags:mode==='rated'?['校園','校园','GA文库','恋爱']:[],book_id:itemId,title,author_name:author,summary:'简介',rating_score_10:mode==='rated'?8.8:0,rating_count:mode==='rated'?51:3,rating_displayable:mode==='rated'?1:0,rating_status:mode==='rated'?'visible':'insufficient_rating_count'};
     const detail={html:{
       select:()=>[{attrs:{property:'og:novel:author',content:author}}],
       first:(h,k)=>k==='img[vspace]'?null:{text:title}
@@ -30,8 +30,10 @@ for(const dir of ['Wenku8','LightNovel','Linovelib']){
     validateResult('detail',result,manifest,{itemId});
     if(mode==='rated'){
       assert.equal(result.rating.value,8.8);
+      assert.deepEqual(result.tags,['校园','恋爱']);
+      assert.match(result.description,/标签 · 校园 \/ 恋爱/);
       assert.match(result.description,/轻之国度 8.8\/10 · 51 人评分/);
-    }else assert.match(result.description,/暂未出分/);
+    }else {assert.match(result.description,/暂未出分/);assert.doesNotMatch(result.description,/标签 ·/);}
     if(['offline','mismatch'].includes(mode))assert.doesNotMatch(result.description,/哔哩轻小说/);
     else assert.match(result.description,/9.6\/10 · 8 人评分（样本较少）\n哔哩轻小说 · 88 人收藏 · 12 次推荐/);
   }

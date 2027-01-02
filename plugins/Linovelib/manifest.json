@@ -1,7 +1,7 @@
 {
   "id": "local.orbis.novel.linovelib",
   "name": "哔哩轻小说",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "apiVersion": "0.1",
   "mediaType": "novel",
   "entry": "index.js",

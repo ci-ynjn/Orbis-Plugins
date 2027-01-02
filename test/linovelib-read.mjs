@@ -64,3 +64,21 @@ const gate=fixture(['<title>安全验证</title><div class="contente"><p>验证<
 await assert.rejects(gate.read(),{code:'CAPTCHA_REQUIRED'});
 assert.equal(gate.urls.length,1);
 await assert.rejects(fixture(['<div id="volumes"></div>','<html><script></script></html>']).read(),/目录页.*脚本页/);
+// Manual chapter checks never point to search or copy an untrusted redirect.
+{
+  const chapter={itemId:'5658',chapterId:'354198'};
+  const url='https://www.linovelib.com/novel/5658/354198.html';
+  const unknown='<html><p>未知页</p></html>';
+  const gate='<form><input name="verifycode">请输入图形验证码</form>';
+  const queue=[unknown,unknown,desktop,gate,gate];
+  const p=create({
+    html:{first:async()=>null},
+    request:async()=>({status:queue.length===1?403:200,body:queue.shift(),url:'https://example.org/'}),
+    error:(code,msg,opts)=>Object.assign(new Error(msg),{code,...opts})
+  });
+  await assert.rejects(p.read(chapter),{code:'ACCESS_DENIED',verifyUrl:url});
+  assert.equal(queue.length,3);
+  assert.equal((await p.read(chapter)).blocks[0].text,'正文');
+  for(let i=0;i<2;i++)await assert.rejects(p.read(chapter),{code:'CAPTCHA_REQUIRED',verifyUrl:url});
+  console.log('chapter verification and manual retry OK');
+}

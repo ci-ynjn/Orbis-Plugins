@@ -121,7 +121,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.5','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.6','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           if(res.body.length>350000)throw Error('rating size');
@@ -397,6 +397,8 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
       throw host.error('CAPTCHA_REQUIRED','请打开哔哩轻小说的网页登录，输入图片验证码，看到搜索结果后同步并重试。也可直接搜 #书号。',{verifyUrl:url});
     if(/<title>\s*Just a moment|window\._cf_chl_opt\s*=/.test(html))
       throw host.error('CAPTCHA_REQUIRED','请在原站完成网页验证',{verifyUrl:url});
+    if(chapter&&r.status===403&&pageKind(html,url)==='需网页验证')
+      throw host.error('CAPTCHA_REQUIRED','请在网页验证中完成章节验证，看到正文后再重试',{verifyUrl:url});
     if(r.status===403)fail('ACCESS_DENIED','哔哩轻小说拒绝访问，请检查原站');
     if(r.status===404)fail('NOT_FOUND','未找到该页面');
     if(r.status!==200)fail('HTTP_ERROR','哔哩轻小说请求失败 '+r.status);
@@ -499,6 +501,8 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
   function pageKind(html,url){
     const title=html.match(/<title[^>]*>([^<]{1,250})/i)?.[1]||'';
     if(!html.trim())return '空响应';
+    if(/<(?:input|img|form)\b[^>]*\b(?:name|id|src|action)\s*=\s*["'][^"']*(?:captcha|verifycode|verify_code|checkcode|vcode)/i.test(html)&&
+       /(?:图形|图片|圖形|圖片|请输入|請輸入|安全|人机|人機).{0,14}(?:验证|驗證)/i.test(html))return '需网页验证';
     if(/安全验证|安全驗證|人机验证|人機驗證|访问验证|驗證碼|验证码|正在验证|checking your browser|just a moment|attention required/i.test(title)||
        /<[^>]+(?:id=["']challenge-form|class=["']cf-turnstile|name=["']cf-turnstile-response)/i.test(html))return '需网页验证';
     if(/访问过于频繁|访问频率过高|請求過於頻繁|too many requests/i.test(title))return '限流';
@@ -526,6 +530,9 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     }
     return out;
   }
+  function reasonIsUnknown(kind,raw){
+    return !raw&&(kind==='未知页面'||kind==='脚本页无段落');
+  }
   async function read({itemId,chapterId}){
     const key=valid(itemId),cid=valid(chapterId),base='/novel/'+key+'/'+cid;
     const original=root+base+'.html',blocks=[];
@@ -535,7 +542,7 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     let incomplete=false,site=root,illustrations=false;
     for(let p=1;p<=4;p++){
       const path=base+(p>1?'_'+p:'')+'.html';
-      let next='';
+      let next='',unknownDesktop=false;
       for(;;){
         const {html,url}=await get(path,site+'/novel/'+key+'/catalog',site);
         if(url===mobile+path)site=mobile;
@@ -575,10 +582,14 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
           diagnostics.push((site===root?'桌面':'移动')+reason+'('+html.length+')');
         }
         if(!validBlocks.length&&site===root){
+          unknownDesktop=reasonIsUnknown(kind,raw);
           site=mobile;
           continue;
         }
         if(!validBlocks.length){
+          // Both hosts returned unidentified pages. Offer a manual check, never auto-retry.
+          if(unknownDesktop&&reasonIsUnknown(kind,raw))
+            throw host.error('ACCESS_DENIED','两版均未识别到正文，可能需要验证。点「网页验证」，看到本章正文后再重试。',{verifyUrl:root+path});
           if(!blocks.length)fail('PARSE_ERROR','章节 '+key+'/'+cid+' 未读出内容，'+diagnostics.join('、'));
           incomplete=true;
           break;

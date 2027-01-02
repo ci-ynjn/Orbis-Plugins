@@ -38,3 +38,18 @@ for(const id of ['TextContent','acontent']){
   const r=await p.read(input);
   assert.deepEqual(r.blocks.slice(1,-1).map(b=>b.text),['第一行&二','第二行']);
 }
+// Cache-backed response is released on both success and size rejection.
+for(const huge of [false,true]){
+  let removed=false,reads=0;
+  const page='<div id="TextContent"><p>测试</p></div>';
+  const p=create({
+    request:async r=>{assert.ok(r.responseCacheKey);return {status:200,body:''}},
+    cache:{size:async()=>huge?1000000:Buffer.byteLength(page),
+      readSlice:async()=>{reads++;return page},remove:async()=>{removed=true}},
+    error:(code,msg)=>Object.assign(new Error(msg),{code})
+  });
+  if(huge)await assert.rejects(p.read(input),/512 KB/);
+  else assert.equal((await p.read(input)).blocks[0].text,'测试');
+  assert.equal(reads,huge?0:1);
+  assert.ok(removed);
+}

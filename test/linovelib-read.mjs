@@ -30,5 +30,11 @@ for(const [h,code] of [['<title>搜索验证</title>','CAPTCHA_REQUIRED'],['请�
   await assert.rejects(denied.read(),{code});
   assert.equal(denied.urls.length,1);
 }
-await assert.rejects(fixture(['','']).read(),{code:'ACCESS_DENIED'});
+await assert.rejects(fixture(['','']).read(),{code:'PARSE_ERROR'});
 console.log('Linovelib chapter tests OK');
+for(const id of ['TextContent','acontent']){
+  const page='<script>fake</script><div id="'+id+'"><p>第一行&amp;&#x4e8c;</p><div><p>第二行</p></div><script>ignored</script><p>（內容加載失敗）</p></div><p>导航</p>';
+  const p=create({request:async()=>({status:200,body:page}),html:{first:async()=>null,blocks:async()=>[]}});
+  const r=await p.read(input);
+  assert.deepEqual(r.blocks.slice(1,-1).map(b=>b.text),['第一行&二','第二行']);
+}

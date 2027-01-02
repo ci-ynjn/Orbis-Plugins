@@ -106,7 +106,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.2','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.3','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -424,11 +424,44 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     if(!items.length)fail('PARSE_ERROR','未找到分卷目录，请检查原站');
     return {items:items.slice((page-1)*500,page*500),nextPage:items.length>page*500?page+1:null};
   }
+  // Only scan a known reading container, never the whole page as chapter text.
+  function chapterFragment(html){
+    const safe=html.replace(/<!--[\s\S]*?-->|<(script|style|iframe|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+    const start=/<(div|article|section)\b[^>]*?\sid\s*=\s*["']?(?:TextContent|acontent)(?=["'\s>])[^>]*>/i.exec(safe);
+    if(!start)return '';
+    const pos=start.index+start[0].length;
+    const tags=new RegExp('</?'+start[1]+'\\b[^>]*>','gi');
+    tags.lastIndex=pos;
+    let depth=1,m;
+    while((m=tags.exec(safe))){
+      depth+=m[0][1]==='/'?-1:1;
+      if(!depth)return safe.slice(pos,m.index);
+    }
+    return '';
+  }
+  function plainChapter(body){
+    const out=[];
+    const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
+    const visible=body.split(/<[^>]+\bid=["']show-more-images/i)[0]
+      .replace(/<(script|style|iframe|ins|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
+      .replace(/<\/?(?:br|p|div|section)\b[^>]*>/gi,'\n').replace(/<[^>]+>/g,'')
+      .replace(/&(amp|lt|gt|quot|apos|nbsp|#\d{1,7}|#x[\da-fA-F]{1,6});/g,(raw,k)=>{
+        if(k[0]!=='#')return entities[k];
+        const n=k[1]==='x'?parseInt(k.slice(2),16):Number(k.slice(1));
+        return n>0&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):raw;
+      });
+    for(const line of visible.split(/[\r\n]+/)){
+      const text=line.trim();
+      if(text)out.push({type:'paragraph',text});
+    }
+    return out;
+  }
   async function read({itemId,chapterId}){
     const key=valid(itemId),cid=valid(chapterId),base='/novel/'+key+'/'+cid;
     const original=root+base+'.html',blocks=[];
     const mobile='https://www.bilinovel.net';
     const cut=/[.…。]*[（(]內容(?:加載|載入)失敗|[.…。]*[（(]内容(?:加载|载入)失败/;
+    const diagnostics=[];
     let incomplete=false,site=root,illustrations=false;
     for(let p=1;p<=4;p++){
       const path=base+(p>1?'_'+p:'')+'.html';
@@ -437,21 +470,40 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
         const {html,url}=await get(path,site+'/novel/'+key+'/catalog',site);
         if(url===mobile+path)site=mobile;
         if(/<title>[^<]*插[图圖]/i.test(html))illustrations=true;
-        const part=await host.html.first(html,'#TextContent')||await host.html.first(html,'#acontent');
-        if(!part&&/登录后阅读|登入後閱讀|请先登录|付费章节|需要订阅/.test(html))
+        const fragment=chapterFragment(html);
+        let raw=fragment;
+        if(!raw){
+          const part=await host.html.first(html,'#TextContent')||await host.html.first(html,'#acontent');
+          raw=part?.html||'';
+        }
+        if(!raw&&/登录后阅读|登入後閱讀|请先登录|付费章节|需要订阅/.test(html))
           fail('ACCESS_DENIED','此章需要原站阅读权限 '+original);
-        const raw=part?.html||'';
         const body=raw.split(cut)[0];
-        const batch=body?await host.html.blocks('<div id="story">'+body+'</div>','#story',{
-          baseUrl:site+path,referer:site+path,removeSelectors:['script','style','iframe','ins','#show-more-images']
-        }):[];
-        const validBlocks=batch.filter(b=>b.type==='paragraph'?b.text?.trim():b.type==='image'&&imageOK(b.resource?.url));
+        let validBlocks=[];
+        if(body){
+          try{
+            const batch=await host.html.blocks('<div id="story">'+body+'</div>','#story',{
+              baseUrl:site+path,referer:site+path,removeSelectors:['script','style','iframe','ins','#show-more-images']
+            });
+            validBlocks=batch.filter(b=>b.type==='paragraph'?b.text?.trim():b.type==='image'&&imageOK(b.resource?.url));
+          }catch(e){
+            if(e.code!=='PARSE_ERROR')throw e;
+          }
+          if(!validBlocks.length){
+            validBlocks=plainChapter(body);
+            if(/<img\b/i.test(body))incomplete=true;
+          }
+        }
+        if(!validBlocks.length){
+          const reason=!html?'空响应':!raw?'无正文区域':/<img\b/i.test(raw)?'无可用图片':'正文为空';
+          diagnostics.push((site===root?'桌面':'移动')+reason+'('+html.length+')');
+        }
         if(!validBlocks.length&&site===root){
           site=mobile;
           continue;
         }
         if(!validBlocks.length){
-          if(!blocks.length)throw host.error('ACCESS_DENIED','两版页面均未返回可读内容，请在原站查看。',{verifyUrl:original});
+          if(!blocks.length)fail('PARSE_ERROR','章节 '+key+'/'+cid+' 未读出内容，'+diagnostics.join('、'));
           incomplete=true;
           break;
         }

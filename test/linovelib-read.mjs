@@ -53,3 +53,14 @@ for(const huge of [false,true]){
   assert.equal(reads,huge?0:1);
   assert.ok(removed);
 }
+for(const [cls,size] of [['TextContent',27493],['contente',26957]]){
+  const html='<div class="'+cls+'"><p>正文一</p><p>正文二</p></div><p>导航</p>';
+  const result=await fixture([html.padEnd(size)]).read();
+  assert.deepEqual(result.blocks.map(b=>b.text),['正文一','正文二']);
+}
+const wrapped='<div id="apage"><h1>序章</h1><div><p>段一</p><p>段二</p></div><div id="pinglun"><p>评论</p></div></div>';
+assert.deepEqual((await fixture([wrapped]).read()).blocks.map(b=>b.text),['段一','段二']);
+const gate=fixture(['<title>安全验证</title><div class="contente"><p>验证</p></div>']);
+await assert.rejects(gate.read(),{code:'CAPTCHA_REQUIRED'});
+assert.equal(gate.urls.length,1);
+await assert.rejects(fixture(['<div id="volumes"></div>','<html><script></script></html>']).read(),/目录页.*脚本页/);

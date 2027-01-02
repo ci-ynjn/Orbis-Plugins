@@ -121,7 +121,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.4','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.5','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           if(res.body.length>350000)throw Error('rating size');
@@ -459,19 +459,54 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     return {items:items.slice((page-1)*500,page*500),nextPage:items.length>page*500?page+1:null};
   }
   // Only scan a known reading container, never the whole page as chapter text.
-  function chapterFragment(html){
-    const safe=html.replace(/<!--[\s\S]*?-->|<(script|style|iframe|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
-    const start=/<(div|article|section)\b[^>]*?\sid\s*=\s*["']?(?:TextContent|acontent)(?=["'\s>])[^>]*>/i.exec(safe);
-    if(!start)return '';
+  function inner(s,start){
     const pos=start.index+start[0].length;
     const tags=new RegExp('</?'+start[1]+'\\b[^>]*>','gi');
     tags.lastIndex=pos;
     let depth=1,m;
-    while((m=tags.exec(safe))){
+    while((m=tags.exec(s))){
       depth+=m[0][1]==='/'?-1:1;
-      if(!depth)return safe.slice(pos,m.index);
+      if(!depth)return s.slice(pos,m.index);
     }
     return '';
+  }
+  function chapterFragment(html){
+    const safe=html.replace(/<!--[\s\S]*?-->|<(script|style|iframe|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+    const start=/<(div|article|section)\b[^>]*?\sid\s*=\s*["']?(?:TextContent|acontent)(?=["'\s>])[^>]*>/i.exec(safe);
+    if(start){
+      const content=inner(safe,start);
+      if(content.trim())return content;
+    }
+    // Match exact class tokens when a reader has changed or omitted its id.
+    const containers=/<(div|article|section)\b[^>]*>/gi;
+    let tag,wrapper='';
+    while((tag=containers.exec(safe))){
+      const classes=tag[0].match(/\sclass\s*=\s*["']([^"']*)["']/i)?.[1]||'';
+      if(/(?:^|\s)(?:TextContent|contente|chapter-content|read-content)(?:\s|$)/i.test(classes)){
+        const body=inner(safe,tag);
+        if(/<(?:p|img|br)\b/i.test(body))return body;
+      }
+      if(/\sid=["'](?:mlfy_main_text|apage)["']/i.test(tag[0]))wrapper=inner(safe,tag);
+    }
+    // Only accept a paragraph/image run following the reader's own heading.
+    const after=wrapper.split(/<\/h1\s*>/i)[1];
+    if(!after)return '';
+    const body=after.split(/<(?:footer|nav|form)\b|<[^>]+(?:pinglun|footlink|mlfy_page|operatetip|toptext|bottomtext|comment|center-note)/i)[0];
+    if(/<a\b|<button\b|<input\b/i.test(body))return '';
+    const rows=body.match(/<p\b[^>]*>[\s\S]*?<\/p\s*>|<img\b[^>]*>/gi)||[];
+    return rows.length>=2?rows.join('\n'):'';
+  }
+  function pageKind(html,url){
+    const title=html.match(/<title[^>]*>([^<]{1,250})/i)?.[1]||'';
+    if(!html.trim())return '空响应';
+    if(/安全验证|安全驗證|人机验证|人機驗證|访问验证|驗證碼|验证码|正在验证|checking your browser|just a moment|attention required/i.test(title)||
+       /<[^>]+(?:id=["']challenge-form|class=["']cf-turnstile|name=["']cf-turnstile-response)/i.test(html))return '需网页验证';
+    if(/访问过于频繁|访问频率过高|請求過於頻繁|too many requests/i.test(title))return '限流';
+    if(/登录|登入|sign in/i.test(title)||/\/login(?:[./?]|$)/i.test(url))return '需登录';
+    if(/\/catalog(?:[/?#]|$)/.test(url)||/id=["'](?:volume-list|volumes)["']/i.test(html))return '目录页';
+    if(/id=["'](?:readbg|aread|apage|mlfy_main_text)["']|var\s+ReadParams\s*=/.test(html))return '阅读页缺正文';
+    if(!/<[a-z]+\b/i.test(html))return '非网页响应';
+    return /<script\b/i.test(html)&&!/<p\b/i.test(html)?'脚本页无段落':'未知页面';
   }
   function plainChapter(body){
     const out=[];
@@ -505,9 +540,13 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
         const {html,url}=await get(path,site+'/novel/'+key+'/catalog',site);
         if(url===mobile+path)site=mobile;
         if(/<title>[^<]*插[图圖]/i.test(html))illustrations=true;
-        const fragment=chapterFragment(html);
+        const kind=pageKind(html,url);
+        if(kind==='需网页验证')throw host.error('CAPTCHA_REQUIRED','请在原站完成章节验证后重试',{verifyUrl:site+path});
+        if(kind==='需登录')throw host.error('ACCESS_DENIED','请在原站登录后重试',{verifyUrl:site+path});
+        if(kind==='限流')fail('RATE_LIMITED','原站已限流，请稍后再试');
+        const fragment=kind==='目录页'?'':chapterFragment(html);
         let raw=fragment;
-        if(!raw){
+        if(!raw&&kind!=='目录页'){
           const part=await host.html.first(html,'#TextContent')||await host.html.first(html,'#acontent');
           raw=part?.html||'';
         }
@@ -532,7 +571,7 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
           }
         }
         if(!validBlocks.length){
-          const reason=!html?'空响应':!raw?'无正文区域':/<img\b/i.test(raw)?'无可用图片':'正文为空';
+          const reason=!raw?kind:/<img\b/i.test(raw)?'无可用图片':'正文为空';
           diagnostics.push((site===root?'桌面':'移动')+reason+'('+html.length+')');
         }
         if(!validBlocks.length&&site===root){

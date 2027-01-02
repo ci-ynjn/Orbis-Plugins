@@ -32,7 +32,7 @@
         "sha256": "f00bcfd7c21d87bfec26082e4dc44cd499be56b1e187b8af4e5654a8042f1b40",
         "size": 14126
       },
-      "updatedAt": "2027-01-02T06:05:58.657Z"
+      "updatedAt": "2027-01-02T06:15:06.402Z"
     },
     {
       "id": "org.community.girigirilove.video",
@@ -90,13 +90,13 @@
         "sha256": "12ffa4e6bb117073fde89e42e7dd86d002eb9c8fb007d119ac891d75686034e0",
         "size": 94527
       },
-      "updatedAt": "2027-01-02T06:05:58.657Z"
+      "updatedAt": "2027-01-02T06:15:06.402Z"
     },
     {
       "id": "local.orbis.novel.linovelib",
       "name": "哔哩轻小说",
       "mediaType": "novel",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "apiVersion": "0.1",
       "author": "Personal",
       "description": "搜索遇到图片验证码时，请在插件网页登录中完成验证并同步。标签搜索示例 #校园 #恋爱 -后宫。作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
@@ -118,10 +118,10 @@
       },
       "download": {
         "url": "https://raw.githubusercontent.com/ci-ynjn/Orbis-Plugins/catalog/dist/local.orbis.novel.linovelib.zip",
-        "sha256": "702d1192e3b41665ef0af30e648b7df91a230e97efed177fbefabd212f80b87d",
-        "size": 82303
+        "sha256": "391a9888213d81c85640cc3c8c5640529b46499fc80c1caf7c5a058ddab5f38c",
+        "size": 83342
       },
-      "updatedAt": "2027-01-02T06:05:58.657Z"
+      "updatedAt": "2027-01-02T06:15:06.402Z"
     },
     {
       "id": "local.orbis.novel.wenku8",
@@ -157,8 +157,8 @@
         "sha256": "e6ca7aa20468611d116b6c2d3da68882e90f69e68c7e070381da59cabecb7078",
         "size": 95882
       },
-      "updatedAt": "2027-01-02T06:05:58.657Z"
+      "updatedAt": "2027-01-02T06:15:06.402Z"
     }
   ],
-  "updatedAt": "2027-01-02T06:05:58.657Z"
+  "updatedAt": "2027-01-02T06:15:06.402Z"
 }

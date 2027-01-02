@@ -246,16 +246,43 @@ export default function createPlugin(host) {
     if(!r.value)return '';
     return label+' '+r.value.toFixed(1)+'/10 · '+r.voteCount+' 人评分'+(r.voteCount<20?'（样本较少）':'');
   }
+  const inFlight=new Map();
   async function combined(input){
+    const id=String(input.itemId);
+    if(!/^[0-9]{1,18}$/.test(id))return enrich(input);
+    const key='detail57_'+origin+'_'+id;
+    if(inFlight.has(key))return inFlight.get(key);
+    const work=(async()=>{
+      const old=await cached(key);
+      if(old?.title&&String(old.id)===id)return old;
+      const result=await enrich(input);
+      if(result.title&&String(result.id)===id)await put(key,result,300000);
+      return result;
+    })();
+    inFlight.set(key,work);
+    try{return await work}finally{inFlight.delete(key)}
+  }
+  async function enrich(input){
     const item=await source.detail(input);
-    const [bg,king,bi]=await Promise.all([rate(item,true,true),extra(item,'lk',kingdom),extra(item,'lib',linovelibRating)]);
+    let bg=item,king=null,bi=null;
+    if(typeof host.sleep==='function'){
+      let done=false;
+      const tasks=Promise.all([
+        rate(item,true,true).then(v=>{if(!done)bg=v}),
+        extra(item,'lk',kingdom).then(v=>{if(!done)king=v}),
+        extra(item,'lib',linovelibRating).then(v=>{if(!done)bi=v})
+      ]);
+      try{await Promise.race([tasks,host.sleep(1200)])}catch{}finally{done=true}
+    }else{
+      [bg,king,bi]=await Promise.all([rate(item,true,true),extra(item,'lk',kingdom),extra(item,'lib',linovelibRating)]);
+    }
     const tags=tagsOf(item.tags,king?.tags,bi?.tags,bg.tags);
     if(!king&&!bi&&!tags.length)return bg;
     const stats=[bi?.pop&&bi.pop+' 人收藏',bi?.rec&&bi.rec+' 次推荐'].filter(Boolean);
     const first=bg.rating?bg.description.split('\n')[0]:null;
     const rows=[first,line('轻之国度',king),line('哔哩轻小说',bi),stats.length?'哔哩轻小说 · '+stats.join(' · '):''].filter(Boolean);
     const fallback=king?.value?{value:king.value,voteCount:king.voteCount,source:'轻之国度'}:bi?.value?{value:bi.value,voteCount:bi.voteCount,source:'哔哩轻小说'}:null;
-    if(!first&&!fallback)rows.unshift(bg.description?.split('\n')[0]||'Bangumi · 未匹配到评分');
+    if(bg!==item&&!first&&!fallback)rows.unshift(bg.description?.split('\n')[0]||'Bangumi · 未匹配到评分');
     if(tags.length)rows.push('标签 · '+tags.join(' / '));
     return {...item,...(tags.length?{tags}:{}),...(bg.rating?{rating:bg.rating}:fallback?{rating:{...fallback,scale:10}}:{}),
       description:(rows.join('\n')+'\n\n'+(item.description||'')).slice(0,6000)};

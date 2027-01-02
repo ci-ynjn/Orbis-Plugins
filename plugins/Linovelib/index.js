@@ -106,7 +106,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.0','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.1','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -360,7 +360,7 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     const html=r.body||'';
     if(r.status===429)fail('RATE_LIMITED','请稍后再试');
     if(/id=["']search-captcha|name=["']search_challenge|<title>搜索验证/.test(html))
-      throw host.error('CAPTCHA_REQUIRED','请在网页输入图片验证码，同步会话后重搜。也可以输入 #书号。',{verifyUrl:url});
+      throw host.error('CAPTCHA_REQUIRED','请打开哔哩轻小说的网页登录，输入图片验证码，看到搜索结果后同步并重试。也可直接搜 #书号。',{verifyUrl:url});
     if(/<title>\s*Just a moment|window\._cf_chl_opt\s*=/.test(html))
       throw host.error('CAPTCHA_REQUIRED','请在原站完成网页验证',{verifyUrl:url});
     if(r.status===403)fail('ACCESS_DENIED','哔哩轻小说拒绝访问，请检查原站');
@@ -449,7 +449,54 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     }
     return {kind:'novel',blocks};
   }
-  return {latest:catalogue,search:catalogue,detail,chapters,read,async filters(){return {items:{sort:{title:'榜单',default:'monthvisit',options:sorts}}}}};
+  const challengeKey='lin_search_query_51';
+  let pendingQuery='';
+  async function verificationQuery(){
+    let q=pendingQuery;
+    try{q=await host.cache.get(challengeKey)||q}catch{}
+    return typeof q==='string'&&q.length>0&&q.length<=120?q:'魔法';
+  }
+  async function loginUi(){
+    const url=root+'/S6/?searchkey='+encodeURIComponent(await verificationQuery());
+    return {webLoginUrl:url,webLoginDesktopUrl:url,captureWebCookies:true,
+      cookieProbeUrls:[root+'/S6/',home],
+      tips:'搜索验证无需输入账号密码。请填写原站图片验证码并提交，看到搜索结果后再同步会话。若已显示结果，直接同步即可。'};
+  }
+  // This profile represents search access, not membership of the site.
+  async function profile(){
+    try{
+      await catalogue({query:await verificationQuery()});
+      return {loggedIn:true,nickname:'搜索已验证'};
+    }catch(e){
+      if(e.code==='CAPTCHA_REQUIRED')return {loggedIn:false};
+      throw e;
+    }
+  }
+  async function search(input){
+    const q=clean(input.query);
+    if(!q||q.startsWith('#')||q.startsWith('https://'))return catalogue(input);
+    const key='lin51_'+(input.page||1)+'_'+encodeURIComponent(q);
+    if(key.length<=120){
+      try{
+        const hit=JSON.parse(await host.cache.get(key));
+        if(hit?.items?.length)return hit;
+      }catch{}
+    }
+    try{
+      const result=await catalogue(input);
+      if(result.items.length&&key.length<=120){
+        try{await host.cache.set(key,JSON.stringify(result),{ttlMs:300000})}catch{}
+      }
+      return result;
+    }catch(e){
+      if(e.code==='CAPTCHA_REQUIRED'&&q.length<=120){
+        pendingQuery=q;
+        try{await host.cache.set(challengeKey,q,{ttlMs:600000})}catch{}
+      }
+      throw e;
+    }
+  }
+  return {loginUi,profile,latest:catalogue,search,detail,chapters,read,async filters(){return {items:{sort:{title:'榜单',default:'monthvisit',options:sorts}}}}};
 }
 /* OpenCC 1.1.9 dictionary data, BYVoid and OpenCC contributors.
 https://github.com/BYVoid/OpenCC/tree/ver.1.1.9/data/dictionary

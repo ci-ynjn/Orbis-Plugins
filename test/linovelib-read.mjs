@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import create from '../plugins/Linovelib/index.js';
+const input={itemId:'2906',chapterId:'242199'};
+const mobile='<title>插图</title><div id="acontent">简介（內容加載失敗）</div>';
+const desktop='<div id="TextContent">正文</div>';
+function fixture(pages){
+  const urls=[];
+  const p=create({
+    request:async({url})=>{urls.push(url);return {status:200,url,body:pages.shift()}},
+    error:(code,msg)=>Object.assign(new Error(msg),{code}),
+    html:{
+      first:async(h,q)=>h.includes('id="'+q.slice(1)+'"')?{html:h.match(/<div[^>]*>(.*?)<\/div>/)[1]}:null,
+      blocks:async h=>[{type:'paragraph',text:h.replace(/<[^>]+>/g,'')}]
+    }
+  });
+  return {urls,read:()=>p.read(input)};
+}
+for(const pages of [[mobile],['<html/>',mobile]]){
+  const n=pages.length;
+  const f=fixture(pages),r=await f.read();
+  assert.equal(f.urls.length,n);
+  if(n===2)assert.ok(f.urls[1].startsWith('https://www.bilinovel.net/'));
+  assert.match(r.blocks[0].text,/部分预览/);
+  assert.equal(r.blocks[1].text,'简介');
+}
+const f=fixture([desktop+"<script>var nextpage='/novel/2906/242199_2.html'</script>",desktop]);
+assert.equal((await f.read()).blocks.length,2);
+for(const [h,code] of [['<title>搜索验证</title>','CAPTCHA_REQUIRED'],['请先登录','ACCESS_DENIED']]){
+  const denied=fixture([h]);
+  await assert.rejects(denied.read(),{code});
+  assert.equal(denied.urls.length,1);
+}
+await assert.rejects(fixture(['','']).read(),{code:'ACCESS_DENIED'});
+console.log('Linovelib chapter tests OK');

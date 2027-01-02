@@ -106,7 +106,7 @@ export default function createPlugin(host) {
         const rowsById=new Map();
         const fetchScore=async keyword=>{
           const res=await host.request({url:'https://api.bgm.tv/v0/search/subjects?limit=10',
-            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.1','Content-Type':'application/json',Accept:'application/json'},
+            method:'POST',headers:{'User-Agent':'Personal/OrbisNovels/0.5.2','Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({keyword,filter:{type:[1]}})});
           if(res.status!==200)throw Error('ratings offline');
           const rows=JSON.parse(res.body).data;
@@ -355,8 +355,8 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
     url=clean(url).replace(/^\/(?!\/)/,root+'/').replace(/^\/\//,'https://');
     return imageOK(url)&&!url.includes('book-cover-no')?{cover:{url,headers:{Referer:home}}}:{};
   }
-  async function get(path,referer=home){
-    const url=root+path,r=await host.request({url,headers:{Referer:referer},charset:'utf-8'});
+  async function get(path,referer=home,site=root){
+    const url=site+path,r=await host.request({url,headers:{Referer:referer},charset:'utf-8'});
     const html=r.body||'';
     if(r.status===429)fail('RATE_LIMITED','请稍后再试');
     if(/id=["']search-captcha|name=["']search_challenge|<title>搜索验证/.test(html))
@@ -427,25 +427,47 @@ function originalSource(host,kingdomRating,tagsOf,htmlTags,pageTags){
   async function read({itemId,chapterId}){
     const key=valid(itemId),cid=valid(chapterId),base='/novel/'+key+'/'+cid;
     const original=root+base+'.html',blocks=[];
-    let incomplete=false;
+    const mobile='https://www.bilinovel.net';
+    const cut=/[.…。]*[（(]內容(?:加載|載入)失敗|[.…。]*[（(]内容(?:加载|载入)失败/;
+    let incomplete=false,site=root,illustrations=false;
     for(let p=1;p<=4;p++){
       const path=base+(p>1?'_'+p:'')+'.html';
-      const {html}=await get(path,root+'/novel/'+key+'/catalog');
-      const part=await host.html.first(html,'#TextContent');
-      if(!part)fail('PARSE_ERROR','网页未提供可读取的正文 '+original);
-      const cut=/[.…。]*[（(]內[容]加載失敗|[.…。]*[（(]内容加载失败|[（(]內容載入失敗/;
-      const body=part.html.split(cut)[0];
-      const batch=await host.html.blocks('<div id="story">'+body+'</div>','#story',{baseUrl:root+path,referer:root+path,removeSelectors:['script','style','iframe','ins','#show-more-images']});
-      for(const b of batch)if(b.type==='paragraph'||imageOK(b.resource?.url))blocks.push(b);
-      if(cut.test(part.html)||part.html.includes('show-more-images')){incomplete=true;break}
-      const next=html.match(/var\s+nextpage\s*=\s*["']([^"']+)/)?.[1];
-      if(next!==base+'_'+(p+1)+'.html')break;
+      let next='';
+      for(;;){
+        const {html,url}=await get(path,site+'/novel/'+key+'/catalog',site);
+        if(url===mobile+path)site=mobile;
+        if(/<title>[^<]*插[图圖]/i.test(html))illustrations=true;
+        const part=await host.html.first(html,'#TextContent')||await host.html.first(html,'#acontent');
+        if(!part&&/登录后阅读|登入後閱讀|请先登录|付费章节|需要订阅/.test(html))
+          fail('ACCESS_DENIED','此章需要原站阅读权限 '+original);
+        const raw=part?.html||'';
+        const body=raw.split(cut)[0];
+        const batch=body?await host.html.blocks('<div id="story">'+body+'</div>','#story',{
+          baseUrl:site+path,referer:site+path,removeSelectors:['script','style','iframe','ins','#show-more-images']
+        }):[];
+        const validBlocks=batch.filter(b=>b.type==='paragraph'?b.text?.trim():b.type==='image'&&imageOK(b.resource?.url));
+        if(!validBlocks.length&&site===root){
+          site=mobile;
+          continue;
+        }
+        if(!validBlocks.length){
+          if(!blocks.length)throw host.error('ACCESS_DENIED','两版页面均未返回可读内容，请在原站查看。',{verifyUrl:original});
+          incomplete=true;
+          break;
+        }
+        for(const b of validBlocks)blocks.push(b);
+        if(cut.test(raw)||raw.includes('show-more-images'))incomplete=true;
+        next=html.match(/(?:var\s+nextpage\s*=|url_next\s*:)\s*["']([^"']+)/)?.[1]||'';
+        break;
+      }
+      const expected=base+'_'+(p+1)+'.html';
+      if(incomplete||!(next===expected||next===site+expected))break;
       if(p===4)incomplete=true;
     }
-    if(!blocks.length)fail('ACCESS_DENIED','此章需在原站查看 '+original);
-    if(incomplete){
-      blocks.unshift({type:'paragraph',text:'【部分预览】网站未返回完整章节，原文地址见末尾。'});
-      blocks.push({type:'paragraph',text:'请复制到浏览器阅读全文：'+original});
+    const noImages=illustrations&&!blocks.some(b=>b.type==='image');
+    if(incomplete||noImages){
+      blocks.unshift({type:'paragraph',text:noImages?'【部分预览】原站未提供可直接读取的插图，以下仅显示可用文字。':'【部分预览】网站未返回完整章节，原文地址见末尾。'});
+      blocks.push({type:'paragraph',text:'请复制到浏览器查看原文：'+original});
     }
     return {kind:'novel',blocks};
   }

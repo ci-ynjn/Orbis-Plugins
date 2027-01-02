@@ -1,7 +1,7 @@
 {
   "id": "local.orbis.novel.linovelib",
-  "name": "哔哩轻小说 · 书目与试读",
-  "version": "0.4.2",
+  "name": "哔哩轻小说",
+  "version": "0.5.0",
   "apiVersion": "0.1",
   "mediaType": "novel",
   "entry": "index.js",
@@ -10,7 +10,7 @@
   ],
   "author": "Personal",
   "license": "MIT",
-  "description": "作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
+  "description": "标签搜索示例 #校园 #恋爱 -后宫。作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。最近更新、月榜、新书与分卷目录。搜索支持 #3095 和书籍网址。部分章节仅能预览，完整内容请在原站查看。",
   "features": [
     "browse",
     "filters"

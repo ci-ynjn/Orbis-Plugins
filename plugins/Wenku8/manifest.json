@@ -1,7 +1,7 @@
 {
   "id": "local.orbis.novel.wenku8",
-  "name": "文库8 · 轻小说",
-  "version": "0.4.2",
+  "name": "文库8",
+  "version": "0.5.0",
   "apiVersion": "0.1",
   "mediaType": "novel",
   "entry": "index.js",
@@ -10,7 +10,7 @@
   ],
   "author": "Personal",
   "license": "MIT",
-  "description": "作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
+  "description": "标签搜索示例 #校园 #恋爱 -后宫。作品标签与多平台评分 · 详情会向 Bangumi、轻之国度和哔哩轻小说查询书名或书号。搜索书名或输入 #书号，浏览更新、热榜、新书、完结与动画化作品。需要登录时请使用来源内的网页登录。",
   "features": [
     "browse",
     "filters",
